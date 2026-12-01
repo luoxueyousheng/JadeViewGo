@@ -8,15 +8,20 @@ import (
 	"testing"
 )
 
-// This checks symbol coverage, not behavior or exported Go names.
+// This checks that native lookups match the header, not behavior or exported Go names.
 // The documented adapters for C-only lifetimes are asserted explicitly.
-func TestBeta4HeaderCoverage(t *testing.T) {
+func TestV3HeaderCoverage(t *testing.T) {
 	header, err := os.ReadFile("include/JadeView.h")
 	if err != nil {
 		t.Fatal(err)
 	}
 	decl := regexp.MustCompile(`\bJADEVIEW_CALL\s+([a-zA-Z_]\w*)\s*\(`)
-	bindings := regexp.MustCompile(`(?:\bnp\("|(?:Dlsym\(handle,\s*|NewProc\()")([a-zA-Z_]\w*)"`)
+	// Only JadeView lookups; platform helpers also resolve Win32 DLL exports.
+	bindings := regexp.MustCompile(`(?:\bnp\("|Dlsym\(handle,\s*"|\bd\.NewProc\(")([a-zA-Z_]\w*)"`)
+	declared := map[string]bool{}
+	for _, m := range decl.FindAllSubmatch(header, -1) {
+		declared[string(m[1])] = true
+	}
 	seen := map[string]bool{}
 	files, err := os.ReadDir(".")
 	if err != nil {
@@ -31,13 +36,17 @@ func TestBeta4HeaderCoverage(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, m := range bindings.FindAllSubmatch(b, -1) {
-			seen[string(m[1])] = true
+			name := string(m[1])
+			seen[name] = true
+			if !declared[name] {
+				t.Errorf("%s binds %q, which is not declared in JadeView.h", f.Name(), name)
+			}
 		}
 	}
 	var missing []string
-	for _, m := range decl.FindAllSubmatch(header, -1) {
-		if !seen[string(m[1])] {
-			missing = append(missing, string(m[1]))
+	for name := range declared {
+		if !seen[name] {
+			missing = append(missing, name)
 		}
 	}
 	slices.Sort(missing)

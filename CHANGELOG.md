@@ -2,7 +2,12 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/),版本号跟随上游 JadeView。
 
-## 未发布
+## v3.0.0 - 2026-12-01
+
+- 移除 Go 旧二态网页权限回调，统一使用三态处理器；快速开始和基础示例的启动监听改用结构化事件。
+
+- Windows amd64 / 386 / arm64 更新至正式版 3.0.0.26K03；Linux amd64 / arm64 更新至 3.0.0-beta.6.26K02。两端共用 ABI 0x00030003。
+- 新增 Linux arm64 纯 Go 后端；不内嵌 SO，继续支持 CGO_ENABLED=0 跨编译。
 
 - 基础示例拆为独立的 `examples/` Go 模块，SDK 模块下载不再包含示例。
 

@@ -1,4 +1,4 @@
-//go:build windows || (linux && amd64 && (!jadeview_cgo || cgo))
+//go:build windows || (linux && (amd64 || arm64) && !jadeview_cgo) || (linux && amd64 && cgo)
 
 // JadeView Go 封装 · 跨平台可交互示例（Windows / Linux 通用，单一代码库）。
 //
@@ -83,8 +83,15 @@ func main() {
 	logPath := filepath.Join(os.TempDir(), "jadeview-demo", "jadeview.log")
 	fmt.Println("库日志:", logPath)
 
-	// 1) app-ready 之前注册事件（事件名用库提供的 Event* 常量，避免拼错）
-	jadeview.On(jadeview.EventAppReady, onAppReady)
+	// 启动使用 v3 结构化事件。保留需要同步返回值的命名事件（如 drag-drop）。
+	if sub := jadeview.OnAppEvent(jadeview.EventTypeAll, func(event jadeview.TypedEvent) {
+		if event.Name == jadeview.EventAppReady {
+			onAppReady(event.Data)
+		}
+	}); sub == 0 {
+		fmt.Println("注册 app-ready 失败")
+		return
+	}
 	jadeview.On(jadeview.EventWindowClosed, func(id uint32, _ string) string {
 		fmt.Printf("[事件] window-closed id=%d\n", id)
 		return ""
@@ -146,14 +153,14 @@ func main() {
 	fmt.Println("消息循环结束")
 }
 
-func onAppReady(_ uint32, data string) string {
+func onAppReady(data []byte) {
 	var result struct {
 		OK bool `json:"ok"`
 	}
-	if err := json.Unmarshal([]byte(data), &result); err != nil || !result.OK {
-		fmt.Println("[app-ready] 初始化失败:", data)
+	if err := json.Unmarshal(data, &result); err != nil || !result.OK {
+		fmt.Println("[app-ready] 初始化失败:", string(data))
 		jadeview.Exit()
-		return ""
+		return
 	}
 	fmt.Println("[app-ready] 初始化成功")
 
@@ -171,13 +178,13 @@ func onAppReady(_ uint32, data string) string {
 		if rc := jadeview.LoadFromBytes(appJAPK); rc != 0 {
 			fmt.Println("[app-ready] JAPK 加载失败, 错误码:", rc)
 			jadeview.Exit()
-			return ""
+			return
 		}
 		u, ok := jadeview.SetProtocolServicePath("", false) // 空路径=服务 LoadFromBytes 加载的内存资源包
 		if !ok {
 			fmt.Println("协议服务(JAPK 模式)设置失败")
 			jadeview.Exit()
-			return ""
+			return
 		}
 		url = u
 	case 1:
@@ -185,13 +192,13 @@ func onAppReady(_ uint32, data string) string {
 		if err != nil {
 			fmt.Println("找不到前端站点目录:", err)
 			jadeview.Exit()
-			return ""
+			return
 		}
 		u, ok := jadeview.SetProtocolServicePath(siteDir, true)
 		if !ok {
 			fmt.Println("协议服务设置失败")
 			jadeview.Exit()
-			return ""
+			return
 		}
 		url = u
 	case 2:
@@ -199,7 +206,7 @@ func onAppReady(_ uint32, data string) string {
 		if err != nil {
 			fmt.Println("启动内置站点服务失败:", err)
 			jadeview.Exit()
-			return ""
+			return
 		}
 		url = u
 	}
@@ -247,7 +254,7 @@ func onAppReady(_ uint32, data string) string {
 	if windowID == 0 {
 		fmt.Println("创建窗口失败")
 		jadeview.Exit()
-		return ""
+		return
 	}
 	mainWindowID.Store(windowID)
 	fmt.Printf("[app-ready] 窗口创建已受理 id=%d\n", windowID)
@@ -263,7 +270,6 @@ func onAppReady(_ uint32, data string) string {
 	}
 
 	setupTray()
-	return ""
 }
 
 // resolveSiteDir 从仓库根目录、示例模块或 basic 目录定位站点源码。

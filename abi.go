@@ -5,7 +5,7 @@ import (
 	"strconv"
 )
 
-// ABIVersion 是此 SDK 使用的 JadeView 3.0.0-beta.4.26K01 原生 ABI。
+// ABIVersion 是此 SDK 使用的 JadeView 3.0.0（Windows）和 3.0.0-beta.6（Linux）共用的原生 ABI。
 const ABIVersion uint32 = 0x00030003
 
 type abiInfo struct {

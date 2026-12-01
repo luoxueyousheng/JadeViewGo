@@ -1,4 +1,4 @@
-//go:build windows || (linux && amd64 && !jadeview_cgo)
+//go:build windows || (linux && (amd64 || arm64) && !jadeview_cgo)
 
 package jadeview
 

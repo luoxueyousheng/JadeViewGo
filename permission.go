@@ -1,4 +1,4 @@
-//go:build windows || (linux && amd64 && (!jadeview_cgo || cgo))
+//go:build windows || (linux && (amd64 || arm64) && !jadeview_cgo) || (linux && amd64 && cgo)
 
 package jadeview
 
@@ -31,19 +31,6 @@ func SetWebviewPermissionDecisionHandler(handler PermissionDecisionHandler) bool
 	permissionHandler = handler
 	permissionMu.Unlock()
 	return true
-}
-
-// SetWebviewPermissionHandler 注册双态允许/拒绝处理器。
-func SetWebviewPermissionHandler(handler PermissionHandler) bool {
-	if handler == nil {
-		return ClearWebviewPermissionHandler()
-	}
-	return SetWebviewPermissionDecisionHandler(func(view uint32, data string) PermissionDecision {
-		if handler(view, data) {
-			return PermissionAllow
-		}
-		return PermissionDeny
-	})
 }
 
 // ClearWebviewPermissionHandler 清除处理器，恢复浏览器默认策略。

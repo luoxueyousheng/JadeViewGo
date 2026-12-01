@@ -1,20 +1,19 @@
-# JadeView Go v3 预览版
+# JadeView Go v3
 
-JadeView WebView 桌面库的 Go 封装。当前配套上游 **3.0.0-beta.4.26K01**，原生 ABI 为 `0x00030003`，需要 Go 1.23+。
+JadeView WebView 桌面库的 Go 封装。Windows 与 Linux 的配套运行库版本见下表，共用原生 ABI `0x00030003`，需要 Go 1.23+。
 
-| 平台 | 架构 | 构建与运行 |
-| --- | --- | --- |
-| Windows | amd64 / 386 / arm64 | 纯 Go，无需 cgo。DLL 内嵌 exe，目标机需要 WebView2 Runtime。 |
-| Linux | amd64 | 默认纯 Go，支持 `CGO_ENABLED=0` 和跨编译。运行时加载 `libJadeView.so`，需要兼容的 glibc、GTK 3、WebKitGTK 4.1 等系统库。 |
-| Linux | arm64 | 本预览包未交付该架构，不使用 v2 库混编。 |
+| 平台 | 架构 | 原生运行库 | 构建与运行 |
+| --- | --- | --- | --- |
+| Windows | amd64 / 386 / arm64 | **3.0.0.26K03（正式版）** | 无需 cgo；DLL 内嵌 exe，目标机需要 WebView2 Runtime。 |
+| Linux | amd64 / arm64 | **3.0.0-beta.6.26K02（预览版）** | 默认纯 Go；运行时加载对应架构的 libJadeView.so，需要兼容的 glibc、GTK 3 和 WebKitGTK 4.1。 |
 
-Go 导入路径为 `github.com/luoxueyousheng/JadeViewGo/v3`。安装此预览版：
+Go 导入路径为 `github.com/luoxueyousheng/JadeViewGo/v3`。安装：
 
 ```sh
-go get github.com/luoxueyousheng/JadeViewGo/v3@v3.0.0-beta.4
+go get github.com/luoxueyousheng/JadeViewGo/v3@v3.0.0
 ```
 
-Go 模块标签为 `v3.0.0-beta.4`，配套的原生运行库完整版本为 `3.0.0-beta.4.26K01`。
+Go 模块 `v3.0.0` 同时交付上述两个平台版本；Linux 原生运行库仍为 beta.6。
 
 ## SDK 与示例
 
@@ -28,7 +27,7 @@ SDK 导入路径不变。在根目录执行 `go test ./...` 测试 SDK；从根�
 
 Windows 的 SDK 内嵌当前架构 DLL；可执行文件同目录的 `JadeView.dll` 优先。没有 Common Controls v6 声明的宿主在加载时会使用兼容激活上下文；需要分层子窗口时仍建议在宿主清单声明 Windows 8 或更新版本的兼容性。
 
-Linux 默认通过 purego 加载 `libJadeView.so`，顺序为 `JADEVIEW_LIBRARY`、可执行文件同目录、系统动态库搜索路径。目标机需要完整 WebKitGTK 运行包（含辅助进程）及 GIO TLS 后端；只有使用系统 JAPK 挂载时还需要 WinFsp 2.x 或 FUSE3。构建标签 `jadeview_cgo` 保留为旧 Linux 后端的显式选项。
+Linux 默认通过 purego 加载 `libJadeView.so`，顺序为 `JADEVIEW_LIBRARY`、可执行文件同目录、系统动态库搜索路径。目标机需要完整 WebKitGTK 运行包（含辅助进程）及 GIO TLS 后端；只有使用系统 JAPK 挂载时还需要 WinFsp 2.x 或 FUSE3。仅 Linux amd64 支持通过构建标签 `jadeview_cgo` 选择旧 cgo 后端。
 
 ## 快速开始
 
@@ -48,18 +47,22 @@ func main() {
     if err := jadeview.Preload(); err != nil {
         log.Fatal(err)
     }
-    jadeview.On(jadeview.EventAppReady, func(_ uint32, data string) string {
+    if sub := jadeview.OnAppEvent(jadeview.EventTypeAll, func(event jadeview.TypedEvent) {
+        if event.Name != jadeview.EventAppReady {
+            return
+        }
         var result struct { OK bool `json:"ok"` }
-        if err := json.Unmarshal([]byte(data), &result); err != nil || !result.OK {
-            log.Print(data)
+        if err := json.Unmarshal(event.Data, &result); err != nil || !result.OK {
+            log.Print(string(event.Data))
             jadeview.Exit()
-            return ""
+            return
         }
         if jadeview.CreateWindow("about:blank", 0, nil, nil) == 0 {
             jadeview.Exit()
         }
-        return ""
-    })
+    }); sub == 0 {
+        log.Fatal("无法订阅 app-ready")
+    }
     jadeview.On(jadeview.EventWindowAllClosed, func(uint32, string) string {
         jadeview.Exit()
         return ""
@@ -79,9 +82,10 @@ func main() {
 - WebView 配置改用 `PostMessageAllowedOrigins`、`CORSAllowedOrigins`、`PasswordAutofill`、`FormAutofill`；创建接口将 `nil` 原样传给原生库，采用原生默认值。
 - `ExecuteJavaScript` 返回 64 位 `RequestID`，不再发出 `javascript-result`。用 `GetRequestResult` 查询，完成后调用 `ReleaseRequest`。
 - 托盘右键监听 `EventTrayEvent` 后用 `PopupMenu` 弹出菜单，在 `EventMenuCommand` 中读取字符串 `item_id`；网页右键模板用 `SetContextMenu`。
+- 网页权限使用 `SetWebviewPermissionDecisionHandler` 返回 `PermissionDefault`、`PermissionAllow` 或 `PermissionDeny`；旧的 Go 二态回调接口已移除，清除仍用 `ClearWebviewPermissionHandler`。
 - 普通命名事件仍用 `On` / `Off`；已进入的回调可在 `Off` 返回后继续执行，Go 在原生确认回调结束后才复用槽位。
 
-## beta.4 API 覆盖
+## v3 API 覆盖
 
 本节描述当前源码的覆盖范围；已发布的 `v3.0.0-beta.4` 标签不含以下新增封装。Go 封装会在边界上复制原生数据并释放原生内存，不需要宿主手动释放原生指针。
 

@@ -469,7 +469,9 @@ typedef struct JadeMenuIconDesc {
   /**
    * Glyph codepoint in the supplied font, or the default icon font if no font path is supplied.
    * Nonzero takes precedence over image data.
-   * Icon list: https://learn.microsoft.com/zh-cn/windows/apps/design/iconography/segoe-fluent-icons-font
+   * MDL2 icon list: https://learn.microsoft.com/zh-cn/windows/apps/design/iconography/segoe-ui-symbol-font
+   * Default font is Segoe MDL2 Assets (SegoeIcons.ttf / segmdl2.ttf). For Segoe Fluent Icons,
+   * supply icon_path with a Fluent TTF, or set JADEVIEW_MENU_ICON_FONT globally.
    */
   uint32_t icon_codepoint;
 } JadeMenuIconDesc;

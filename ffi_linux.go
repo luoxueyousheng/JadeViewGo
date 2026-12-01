@@ -1,4 +1,4 @@
-//go:build !jadeview_cgo
+//go:build (amd64 || arm64) && !jadeview_cgo
 
 package jadeview
 

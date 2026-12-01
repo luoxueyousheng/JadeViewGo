@@ -175,9 +175,6 @@ const (
 	PermissionAllow   PermissionDecision = 1
 )
 
-// PermissionHandler 返回 true 允许，false 拒绝；需要浏览器默认行为时使用三态处理器。
-type PermissionHandler func(webviewID uint32, data string) bool
-
 // PermissionDecisionHandler 返回三态决策。回调可能在 GUI 线程执行，不能阻塞。
 type PermissionDecisionHandler func(webviewID uint32, data string) PermissionDecision
 

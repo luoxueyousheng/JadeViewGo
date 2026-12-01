@@ -1,10 +1,10 @@
-//go:build windows || (linux && amd64 && (!jadeview_cgo || cgo))
+//go:build windows || (linux && (amd64 || arm64) && !jadeview_cgo) || (linux && amd64 && cgo)
 
 package jadeview
 
 import (
+	"runtime"
 	"strconv"
-	"strings"
 	"testing"
 )
 
@@ -31,8 +31,12 @@ func TestNativeABI(t *testing.T) {
 	}
 	version := Version()
 	t.Logf("native JadeView %s / ABI %#08x", version, ABIVersion)
-	if !strings.Contains(version, "3.0.0-beta.4") {
-		t.Fatalf("unexpected native version %q", version)
+	want := "3.0.0-beta.6.26K02"
+	if runtime.GOOS == "windows" {
+		want = "3.0.0.26K03"
+	}
+	if version != want {
+		t.Fatalf("unexpected native version %q, want %q", version, want)
 	}
 	if _, rc := GetRequestResult(RequestID(1) << 40); rc >= 0 {
 		t.Fatalf("unknown request ID returned status %d", rc)
