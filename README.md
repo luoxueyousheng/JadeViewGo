@@ -7,10 +7,24 @@ JadeView WebView 桌面库的 Go 封装。Windows 与 Linux 的配套运行库�
 | Windows | amd64 / 386 / arm64 | **3.0.1.26L01（正式版）** | 无需 cgo；DLL 内嵌 exe，目标机需要 WebView2 Runtime。 |
 | Linux | amd64 / arm64 | **3.0.1.26L01（正式版）** | 默认纯 Go；运行时加载对应架构的 libJadeView.so，需要兼容的 glibc、GTK 3 和 WebKitGTK 4.1。 |
 
-Go 导入路径为 `github.com/luoxueyousheng/JadeViewGo/v3`。安装：
+## 安装
+
+在你的项目目录（包含 `go.mod`）执行，安装或升级到最新版本：
+
+```sh
+go get github.com/luoxueyousheng/JadeViewGo/v3@latest
+```
+
+如需固定版本，例如 `v3.0.1`：
 
 ```sh
 go get github.com/luoxueyousheng/JadeViewGo/v3@v3.0.1
+```
+
+Go 会把解析出的具体版本写入 `go.mod`，编译时不会自动追踪最新版。代码里的导入路径保留 `/v3`，不加版本后缀：
+
+```go
+import jadeview "github.com/luoxueyousheng/JadeViewGo/v3"
 ```
 
 Go 模块 `v3.0.1` 同时交付 Windows 和 Linux 的 3.0.1 正式运行库。
