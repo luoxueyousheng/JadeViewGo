@@ -1,6 +1,6 @@
 # JadeViewGo 基础示例
 
-此目录是独立的 Go 模块，依赖 JadeViewGo v3.0.0 SDK。不需要本地 `replace`，示例源码和资源也不会随 SDK 模块下载。
+此目录是独立的 Go 模块，依赖 JadeViewGo v3.0.1 SDK。不需要本地 `replace`，示例源码和资源也不会随 SDK 模块下载。
 
 `basic/` 使用内置网页演示窗口、IPC、异步对话框、通知、YAML、剪贴板和托盘菜单。默认使用进程内回环服务，不需要签名 JAPK 即可启动。
 
