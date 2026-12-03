@@ -1,5 +1,5 @@
-name: 构建并发布基础示例
-run-name: 构建基础示例 ${{ github.event.release.tag_name || inputs.tag }}
+name: 构建并发布 v3 Playground
+run-name: 构建 v3 Playground ${{ github.event.release.tag_name || inputs.tag }}
 
 'on':
   release:
@@ -41,15 +41,71 @@ jobs:
           ref: refs/tags/${{ env.RELEASE_TAG }}
           persist-credentials: false
 
+      - uses: actions/checkout@v4
+        with:
+          repository: tuyangJs/jadeview-playground
+          ref: d649ab93bf0bab097c5e19098a2893741d39d62c
+          path: release-playground
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: release-playground/package-lock.json
+
       - uses: actions/setup-go@v5
         with:
-          go-version-file: examples/go.mod
+          go-version-file: release-playground/hosts/go/go.mod
           cache-dependency-path: examples/go.sum
 
-      - name: 打包 Windows 和 Linux 示例
+      - name: 构建 Playground 前端
+        working-directory: release-playground
+        run: |
+          npm ci
+          npm run build
+          test -s web/dist/index.html && test -s web/dist/pane.html
+
+      - name: 锁定 SDK 并准备独立运行的 Go 宿主
         run: |
           set -euo pipefail
-          sdk_version="$(go -C examples list -mod=readonly -m -f '{{.Version}}' github.com/luoxueyousheng/JadeViewGo/v3)"
+          host=release-playground/hosts/go
+          module=github.com/luoxueyousheng/JadeViewGo/v3
+          go -C "$host" mod edit "-require=$module@$RELEASE_TAG"
+          go -C "$host" mod tidy
+          grep -F "$module $RELEASE_TAG" examples/go.sum | sort > "$RUNNER_TEMP/sdk-sum"
+          grep -F "$module $RELEASE_TAG" "$host/go.sum" | sort | diff -u "$RUNNER_TEMP/sdk-sum" -
+          python3 - "$host/main.go" <<'PY'
+          from pathlib import Path
+          import sys
+
+          p = Path(sys.argv[1])
+          src = p.read_text(encoding="utf-8")
+          target = "(linux && amd64 && (!jadeview_cgo || cgo))"
+          anchor = "\t\tif explicit || parent == dir {"
+          assert src.count(target) == src.count(anchor) == 1
+          src = src.replace(target, target + " || (linux && arm64 && !jadeview_cgo)")
+          exe_lookup = (
+              "\t\tif !explicit && parent == dir {\n"
+              "\t\t\tif exe, e := os.Executable(); e == nil {\n"
+              "\t\t\t\texeRoot := filepath.Dir(exe)\n"
+              '\t\t\t\tif info, e := os.Stat(filepath.Join(exeRoot, "web", "dist", "index.html")); e == nil && !info.IsDir() {\n'
+              "\t\t\t\t\treturn exeRoot, nil\n"
+              "\t\t\t\t}\n"
+              "\t\t\t}\n"
+              "\t\t}\n"
+          )
+          src = src.replace(anchor, exe_lookup + anchor)
+          p.write_text(src, encoding="utf-8")
+          PY
+          gofmt -w "$host/main.go"
+          go -C "$host" test -mod=readonly ./...
+
+      - name: 打包 Windows 和 Linux Playground
+        run: |
+          set -euo pipefail
+          host=release-playground/hosts/go
+          sdk_version="$(go -C "$host" list -mod=readonly -m -f '{{.Version}}' github.com/luoxueyousheng/JadeViewGo/v3)"
           [[ "$sdk_version" == "$RELEASE_TAG" ]] || {
             echo "Expected SDK $RELEASE_TAG, found $sdk_version" >&2; exit 1;
           }
@@ -57,17 +113,20 @@ jobs:
           mkdir -p "$out"
           for target in windows/amd64 windows/386 windows/arm64 linux/amd64 linux/arm64; do
             export GOOS="${target%/*}" GOARCH="${target#*/}"
-            name="jadeview-go-example-$RELEASE_TAG-$GOOS-$GOARCH"
+            name="jadeview-playground-go-$RELEASE_TAG-$GOOS-$GOARCH"
             pkg="$RUNNER_TEMP/$name"
-            mkdir -p "$pkg"
-            install -m 644 LICENSE "$pkg/LICENSE"
+            mkdir -p "$pkg/web"
+            cp -a release-playground/web/dist "$pkg/web/"
+            cp -a release-playground/assets "$pkg/"
+            install -m 644 release-playground/LICENSE "$pkg/LICENSE"
+            install -m 644 LICENSE "$pkg/LICENSE-JadeViewGo"
             if [[ "$GOOS" == windows ]]; then
-              go -C examples build -mod=readonly -trimpath -ldflags '-s -w -H=windowsgui' -o "$pkg/jadeview-go-example.exe" ./basic
-              (cd "$pkg" && zip -q "$out/$name.zip" jadeview-go-example.exe LICENSE)
+              go -C "$host" build -mod=readonly -trimpath -ldflags '-s -w -H=windowsgui' -o "$pkg/playground-go.exe" .
+              (cd "$pkg" && zip -qr "$out/$name.zip" .)
             else
-              go -C examples build -mod=readonly -trimpath -ldflags '-s -w' -o "$pkg/jadeview-go-example" ./basic
+              go -C "$host" build -mod=readonly -trimpath -ldflags '-s -w' -o "$pkg/playground-go" .
               install -m 644 "lib/linux_$GOARCH/libJadeView.so" "$pkg/libJadeView.so"
-              tar -C "$pkg" -czf "$out/$name.tar.gz" jadeview-go-example libJadeView.so LICENSE
+              tar -C "$pkg" -czf "$out/$name.tar.gz" .
             fi
           done
           (cd "$out" && sha256sum -- *.zip *.tar.gz > SHA256SUMS.txt)

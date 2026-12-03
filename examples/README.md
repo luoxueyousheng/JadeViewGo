@@ -4,17 +4,17 @@
 
 `basic/` 使用内置网页演示窗口、IPC、异步对话框、通知、YAML、剪贴板和托盘菜单。默认使用进程内回环服务，不需要签名 JAPK 即可启动。
 
-## 下载预编译示例
+## 下载 v3 Playground
 
-从 [GitHub Releases](https://github.com/luoxueyousheng/JadeViewGo/releases) 下载对应平台和架构的 `jadeview-go-example-*` 附件并解压。Windows 运行 `jadeview-go-example.exe`；Linux 运行 `./jadeview-go-example`，保留同目录的 `libJadeView.so`。系统运行依赖见下文。
+发行版附件是完整的 [JadeView v3 Playground](https://github.com/tuyangJs/jadeview-playground)，不是本目录的基础示例。到 [GitHub Releases](https://github.com/luoxueyousheng/JadeViewGo/releases) 下载对应平台的 `jadeview-playground-go-*` 并解压。Windows 运行 `playground-go.exe`；Linux 运行 `./playground-go`，保留同目录的 `libJadeView.so`。两个平台都需要保留包内的 `web/` 和 `assets/`。
 
-发布 GitHub Release 后，Actions 会从该标签构建并上传示例。给已有发行版补传时，可从 Actions 手动运行“构建并发布基础示例”，传入对应标签：
+发布 GitHub Release 后，Actions 会用该标签的 SDK 和锁定的 Playground 源码构建并上传。补传时可手动运行“构建并发布 v3 Playground”：
 
 ```sh
 gh workflow run release-examples.yml -f tag=v3.0.1
 ```
 
-## 从源码构建
+## 从源码构建本目录的基础示例
 
 以下命令均在 **JadeViewGo 仓库根目录** 执行。
 
