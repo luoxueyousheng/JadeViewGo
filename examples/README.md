@@ -4,6 +4,18 @@
 
 `basic/` 使用内置网页演示窗口、IPC、异步对话框、通知、YAML、剪贴板和托盘菜单。默认使用进程内回环服务，不需要签名 JAPK 即可启动。
 
+## 下载预编译示例
+
+从 [GitHub Releases](https://github.com/luoxueyousheng/JadeViewGo/releases) 下载对应平台和架构的 `jadeview-go-example-*` 附件并解压。Windows 运行 `jadeview-go-example.exe`；Linux 运行 `./jadeview-go-example`，保留同目录的 `libJadeView.so`。系统运行依赖见下文。
+
+发布 GitHub Release 后，Actions 会从该标签构建并上传示例。给已有发行版补传时，可从 Actions 手动运行“构建并发布基础示例”，传入对应标签：
+
+```sh
+gh workflow run release-examples.yml -f tag=v3.0.1
+```
+
+## 从源码构建
+
 以下命令均在 **JadeViewGo 仓库根目录** 执行。
 
 ## Windows

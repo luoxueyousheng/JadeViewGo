@@ -1,0 +1,81 @@
+name: 构建并发布基础示例
+run-name: 构建基础示例 ${{ github.event.release.tag_name || inputs.tag }}
+
+'on':
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 已发布的发行标签（例如 v3.0.1）
+        required: true
+        type: string
+
+concurrency:
+  group: release-examples-${{ github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      CGO_ENABLED: '0'
+      GOWORK: 'off'
+    steps:
+      - name: 检查发行标签
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_TAG" =~ ^v3\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]
+          [[ "$(gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft)" == false ]]
+
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ env.RELEASE_TAG }}
+          persist-credentials: false
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: examples/go.mod
+          cache-dependency-path: examples/go.sum
+
+      - name: 打包 Windows 和 Linux 示例
+        run: |
+          set -euo pipefail
+          sdk_version="$(go -C examples list -mod=readonly -m -f '{{.Version}}' github.com/luoxueyousheng/JadeViewGo/v3)"
+          [[ "$sdk_version" == "$RELEASE_TAG" ]] || {
+            echo "Expected SDK $RELEASE_TAG, found $sdk_version" >&2; exit 1;
+          }
+          out="$RUNNER_TEMP/jadeview-release"
+          mkdir -p "$out"
+          for target in windows/amd64 windows/386 windows/arm64 linux/amd64 linux/arm64; do
+            export GOOS="${target%/*}" GOARCH="${target#*/}"
+            name="jadeview-go-example-$RELEASE_TAG-$GOOS-$GOARCH"
+            pkg="$RUNNER_TEMP/$name"
+            mkdir -p "$pkg"
+            install -m 644 LICENSE "$pkg/LICENSE"
+            if [[ "$GOOS" == windows ]]; then
+              go -C examples build -mod=readonly -trimpath -ldflags '-s -w -H=windowsgui' -o "$pkg/jadeview-go-example.exe" ./basic
+              (cd "$pkg" && zip -q "$out/$name.zip" jadeview-go-example.exe LICENSE)
+            else
+              go -C examples build -mod=readonly -trimpath -ldflags '-s -w' -o "$pkg/jadeview-go-example" ./basic
+              install -m 644 "lib/linux_$GOARCH/libJadeView.so" "$pkg/libJadeView.so"
+              tar -C "$pkg" -czf "$out/$name.tar.gz" jadeview-go-example libJadeView.so LICENSE
+            fi
+          done
+          (cd "$out" && sha256sum -- *.zip *.tar.gz > SHA256SUMS.txt)
+
+      - name: 上传到 GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cd "$RUNNER_TEMP/jadeview-release"
+          gh release upload "$RELEASE_TAG" --clobber -- *.zip *.tar.gz SHA256SUMS.txt
