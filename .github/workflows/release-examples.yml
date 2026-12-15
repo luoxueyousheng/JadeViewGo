@@ -20,6 +20,8 @@ permissions:
 
 jobs:
   build:
+    # The historical SDK-only v3.3.0 release does not ship the older Playground.
+    if: github.event.release.tag_name != 'v3.3.0' && inputs.tag != 'v3.3.0'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:

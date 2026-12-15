@@ -3,7 +3,6 @@
 package jadeview
 
 import (
-	"runtime"
 	"strconv"
 	"testing"
 )
@@ -31,10 +30,7 @@ func TestNativeABI(t *testing.T) {
 	}
 	version := Version()
 	t.Logf("native JadeView %s / ABI %#08x", version, ABIVersion)
-	want := "3.3.1.26L01"
-	if runtime.GOOS == "windows" && runtime.GOARCH == "amd64" {
-		want = "3.3.0.26L01" // 上游尚未提供 3.3.1 x64。
-	}
+	const want = "3.3.0.26L01"
 	if version != want {
 		t.Fatalf("unexpected native version %q, want %q", version, want)
 	}

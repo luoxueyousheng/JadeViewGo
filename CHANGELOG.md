@@ -2,9 +2,9 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/),版本号跟随上游 JadeView。
 
-## v3.3.1 - 2026-12-15
+## v3.3.0
 
-- 对接 JadeView 3.3 / ABI `0x00030004`。Windows 386/arm64、Linux amd64/arm64 同步到 `3.3.1.26L01`；Windows amd64 暂用同 ABI 的 `3.3.0.26L01`。
+- 对接 JadeView 3.3 / ABI `0x00030004`。Windows 和 Linux 五套运行库均为上游正式版 `3.3.0.26L01`。
 - 切换到 `IPCAllowedOrigins`，移除旧 PostMessage/CORS 字段和 PostMessage 事件。前端 IPC 使用新版 Web SDK。
 - 新增窗口边框颜色、创建期圆角预设、圆角标题栏覆盖层、JadeMica 材质和菜单危险项；更新消息框按钮格式。
 

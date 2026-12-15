@@ -4,9 +4,8 @@ JadeView WebView 桌面库的 Go 封装。当前源码对接 JadeView 3.3，共�
 
 | 平台 | 架构 | 原生运行库 | 构建与运行 |
 | --- | --- | --- | --- |
-| Windows | amd64 | **3.3.0.26L01** | 上游尚未提供 3.3.1 x64 包；内嵌 ABI 和公开导出一致的 3.3.0 DLL，需要 WebView2 Runtime。 |
-| Windows | 386 / arm64 | **3.3.1.26L01** | 无需 cgo；DLL 内嵌 exe，需要 WebView2 Runtime。 |
-| Linux | amd64 / arm64 | **3.3.1.26L01** | 默认纯 Go；运行时加载对应架构的 libJadeView.so，需要兼容的 glibc、GTK 3 和 WebKitGTK 4.1。 |
+| Windows | amd64 / 386 / arm64 | **3.3.0.26L01** | 无需 cgo；DLL 内嵌 exe，需要 WebView2 Runtime。 |
+| Linux | amd64 / arm64 | **3.3.0.26L01** | 默认纯 Go；运行时加载对应架构的 libJadeView.so，需要兼容的 glibc、GTK 3 和 WebKitGTK 4.1。 |
 
 ## 安装
 
@@ -19,7 +18,7 @@ go get github.com/luoxueyousheng/JadeViewGo/v3@latest
 如需固定在本版：
 
 ```sh
-go get github.com/luoxueyousheng/JadeViewGo/v3@v3.3.1
+go get github.com/luoxueyousheng/JadeViewGo/v3@v3.3.0
 ```
 
 Go 会把解析出的具体版本写入 `go.mod`，编译时不会自动追踪最新版。代码里的导入路径保留 `/v3`，不加版本后缀：
@@ -28,7 +27,7 @@ Go 会把解析出的具体版本写入 `go.mod`，编译时不会自动追踪�
 import jadeview "github.com/luoxueyousheng/JadeViewGo/v3"
 ```
 
-`v3.3.1` 的各架构原生版本见上表。旧 Go 模块 `v3.0.1` 使用上一代 ABI；手工替换 DLL/SO 时必须使用与所编译 SDK 匹配的 ABI。
+本版的各架构原生版本见上表。旧 Go 模块 `v3.0.1` 使用上一代 ABI；手工替换 DLL/SO 时必须使用与所编译 SDK 匹配的 ABI。
 
 ## SDK 与示例
 
