@@ -1,0 +1,151 @@
+diff --git a/hosts/go/actions.go b/hosts/go/actions.go
+index 57e9658..c11f285 100644
+--- a/hosts/go/actions.go
++++ b/hosts/go/actions.go
+@@ -21 +21 @@ type launch struct {
+-	Theme, Style, Material                                                     string
++	Theme, Style, Material, CornerRadius                                       string
+@@ -95 +95 @@ func (h *host) dispatch(source, parent uint32, c command) (any, error) {
+-			"platform": goos, "win11": windows11, "keepActiveBackdrop": windows11, "pointerBits": strconv.IntSize,
++			"platform": goos, "win11": windows11, "windowBorderColor": runtime.GOOS == "windows", "keepActiveBackdrop": windows11, "pointerBits": strconv.IntSize,
+@@ -392,0 +393,20 @@ func (h *host) spawn(kind string, l launch) (any, error) {
++	corner := "default"
++	if kind == "corners" {
++		if runtime.GOOS != "windows" {
++			return nil, errors.New("窗口圆角示例仅支持 Windows")
++		}
++		if o.NoFrame {
++			return nil, errors.New("窗口圆角示例需要保留窗口边框")
++		}
++		corner = first(l.CornerRadius, "default")
++		presets := map[string]jade.CornerRadius{
++			"default": jade.CornerRadiusDefault, "small": jade.CornerRadiusSmall,
++			"medium": jade.CornerRadiusMedium, "large": jade.CornerRadiusLarge,
++			"extraLarge": jade.CornerRadiusExtraLarge,
++		}
++		radius, ok := presets[corner]
++		if !ok {
++			return nil, errors.New("无效的窗口圆角预设")
++		}
++		o.CornerRadius = radius
++	}
+@@ -447,0 +468,3 @@ func (h *host) spawn(kind string, l launch) (any, error) {
++	if kind == "corners" {
++		record.data["cornerRadius"] = corner
++	}
+@@ -538,0 +562,15 @@ func (h *host) windowStyle(w *window, id uint32, c command) (any, error) {
++	case "border-color":
++		if runtime.GOOS != "windows" || w.data["kind"] != "corners" || w.data["frameless"] == true {
++			return nil, errors.New("只在 Windows 有边框的圆角示例中设置边框颜色")
++		}
++		var color *string
++		if err := json.Unmarshal(c["value"], &color); err != nil || (color != nil && *color != "" && !colorHex.MatchString(*color)) {
++			return nil, errors.New("无效的边框颜色")
++		}
++		ok = jade.SetWindowBorderColor(id, defaultTo(color, ""))
++		if ok {
++			if color != nil && *color == "" {
++				color = nil
++			}
++			w.data["borderColor"] = color
++		}
+diff --git a/hosts/go/host.go b/hosts/go/host.go
+index 902f363..f47a99a 100644
+--- a/hosts/go/host.go
++++ b/hosts/go/host.go
+@@ -224,3 +224,3 @@ func (h *host) settings(isolated bool) jade.WebViewSettings {
+-	s.PostMessageAllowedOrigins = h.origins()
+-	if h.cfg.dev != "" {
+-		s.CORSAllowedOrigins = h.cfg.dev
++	s.IPCAllowedOrigins = h.origins()
++	if h.cfg.smoke {
++		s.PreloadJS = "Object.defineProperty(window, '__GO_PLAYGROUND_SMOKE__', { value: true });"
+@@ -475 +475 @@ var modes = map[string]string{
+-	"dwm": "标题栏组件", "overlay": "覆盖层标题栏", "hidden": "无标题栏窗口", "frameless": "无边框窗口",
++	"corners": "窗口圆角", "custommenu": "自定义菜单", "dwm": "标题栏组件", "overlay": "覆盖层标题栏", "hidden": "无标题栏窗口", "frameless": "无边框窗口",
+diff --git a/hosts/go/host.json b/hosts/go/host.json
+index a6e4419..ebb0b02 100644
+--- a/hosts/go/host.json
++++ b/hosts/go/host.json
+@@ -10 +10 @@
+-    "JadeViewGo v3（版本见 go.mod，原生 ABI 0x00030003）"
++    "JadeViewGo 3.3（本机 workspace，原生 ABI 0x00030004）"
+@@ -36,0 +37 @@
++    "corners",
+@@ -53,0 +55 @@
++    "custommenu",
+diff --git a/hosts/go/main.go b/hosts/go/main.go
+index 8ece5c1..7316086 100644
+--- a/hosts/go/main.go
++++ b/hosts/go/main.go
+@@ -1 +1 @@
+-//go:build (windows && (amd64 || 386 || arm64)) || (linux && amd64 && (!jadeview_cgo || cgo))
++//go:build (windows && (amd64 || 386 || arm64)) || (linux && amd64 && (!jadeview_cgo || cgo)) || (linux && arm64 && !jadeview_cgo)
+@@ -92,0 +93,9 @@ func findRoot(path string) (string, error) {
++			if !explicit {
++				if exe, e := os.Executable(); e == nil {
++					for _, root := range []string{filepath.Dir(exe), filepath.Dir(filepath.Dir(exe))} {
++						if info, e := os.Stat(filepath.Join(root, "web", "dist", "index.html")); e == nil && !info.IsDir() {
++							return root, nil
++						}
++					}
++				}
++			}
+diff --git a/hosts/go/smoke.go b/hosts/go/smoke.go
+index ba576ba..7babf2f 100644
+--- a/hosts/go/smoke.go
++++ b/hosts/go/smoke.go
+@@ -25 +25 @@ func (h *host) smoke() error {
+-			r, err := resultOf(jade.ExecuteJavaScript(id, "typeof window.jade?.invoke"))
++			r, err := resultOf(jade.ExecuteJavaScript(id, "typeof window.__goPlaygroundSmokeRPC"))
+@@ -31 +31 @@ func (h *host) smoke() error {
+-			return errors.New("真实页面未提供 window.jade.invoke")
++			return errors.New("真实页面未提供 JadeView Web SDK 测试桥")
+@@ -37,6 +37 @@ func (h *host) smoke() error {
+- const rpc = async (action, args = {}) => {
+-   let r = await window.jade.invoke("playground", {action, ...args});
+-   if (typeof r === "string") r = JSON.parse(r);
+-   if (!r.ok) throw Error(r.error);
+-   return r.result;
+- };
++ const rpc = window.__goPlaygroundSmokeRPC;
+@@ -77,0 +73,11 @@ func (h *host) smoke() error {
++   if (hello.platform === "Windows") {
++     const snapshot = await rpc("example.open", {example:"corners", options:{cornerRadius:"large"}});
++     const corners = snapshot.windows.find(item => item.kind === "corners");
++     if (!corners || corners.cornerRadius !== "large" || !hello.windowBorderColor)
++       throw Error("bad corner window configuration");
++     await rpc("window.style", {id:corners.id, operation:"border-color", value:"#4C8DFF80"});
++     const colored = (await rpc("snapshot")).windows.find(item => item.id === corners.id);
++     if (colored?.borderColor !== "#4C8DFF80") throw Error("bad border color state");
++     await rpc("window.style", {id:corners.id, operation:"border-color", value:null});
++     await rpc("window.close", {id:corners.id});
++   }
+diff --git a/hosts/go/smoke_v3.go b/hosts/go/smoke_v3.go
+index 509cc4c..4b24439 100644
+--- a/hosts/go/smoke_v3.go
++++ b/hosts/go/smoke_v3.go
+@@ -37 +37 @@ func (h *host) smokeExample(kind string, l launch, body string) error {
+-		r, e := resultOf(jade.ExecuteJavaScript(view, "typeof window.jade?.invoke"))
++		r, e := resultOf(jade.ExecuteJavaScript(view, "typeof window.__goPlaygroundSmokeRPC"))
+@@ -49,6 +49 @@ func (h *host) smokeExample(kind string, l launch, body string) error {
+-  const rpc = async (action,args={}) => {
+-   let r = await window.jade.invoke("playground",{action,...args});
+-   if (typeof r==="string") r=JSON.parse(r);
+-   if (!r.ok) throw Error(r.error);
+-   return r.result;
+-  };
++  const rpc = window.__goPlaygroundSmokeRPC;
+diff --git a/web/src/bridge.ts b/web/src/bridge.ts
+index 2c621ef..de4e225 100644
+--- a/web/src/bridge.ts
++++ b/web/src/bridge.ts
+@@ -207 +207 @@ export function getExampleSupport(
+-  if ((kind === "splash" || kind === "webpopup") && runtime?.platform !== "Windows") {
++  if ((kind === "splash" || kind === "webpopup" || kind === "corners") && runtime?.platform !== "Windows") {
+@@ -219,0 +220,5 @@ export async function rpc<T>(action: string, data: Record<string, unknown> = {})
++// Only enabled by the Go host's isolated --smoke mode; use the same Web SDK as the UI.
++if (typeof window !== "undefined" && Reflect.get(window, "__GO_PLAYGROUND_SMOKE__") === true) {
++  Object.defineProperty(window, "__goPlaygroundSmokeRPC", { value: rpc });
++}
++

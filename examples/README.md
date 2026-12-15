@@ -8,10 +8,10 @@
 
 发行版附件是完整的 [JadeView v3 Playground](https://github.com/tuyangJs/jadeview-playground)，不是本目录的基础示例。到 [GitHub Releases](https://github.com/luoxueyousheng/JadeViewGo/releases) 下载对应平台的 `jadeview-playground-go-*` 并解压。Windows 运行 `playground-go.exe`；Linux 运行 `./playground-go`，保留同目录的 `libJadeView.so`。两个平台都需要保留包内的 `web/` 和 `assets/`。
 
-发布 GitHub Release 后，Actions 会用该标签的 SDK 和锁定的 Playground 源码构建并上传。补传时可手动运行“构建并发布 v3 Playground”：
+发布 GitHub Release 后，Actions 会用该标签的 SDK 和锁定的 Playground 源码构建并上传。JadeView 3.3 及以上使用基于 Web SDK 的新版 Playground；旧标签仍用旧前端。补传已有发行版时，从 `main` 手动运行：
 
 ```sh
-gh workflow run release-examples.yml -f tag=v3.0.1
+gh workflow run release-examples.yml --ref main -f tag=v3.3.0
 ```
 
 ## 从源码构建本目录的基础示例

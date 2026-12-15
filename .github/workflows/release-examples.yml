@@ -7,7 +7,7 @@ run-name: 构建 v3 Playground ${{ github.event.release.tag_name || inputs.tag }
   workflow_dispatch:
     inputs:
       tag:
-        description: 已发布的发行标签（例如 v3.0.1）
+        description: 已发布的发行标签（例如 v3.3.0）
         required: true
         type: string
 
@@ -28,6 +28,7 @@ jobs:
       GOWORK: 'off'
     steps:
       - name: 检查发行标签
+        id: source
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -35,16 +36,34 @@ jobs:
           set -euo pipefail
           [[ "$RELEASE_TAG" =~ ^v3\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]
           [[ "$(gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft)" == false ]]
+          minor="${RELEASE_TAG#v3.}"
+          minor="${minor%%.*}"
+          if (( 10#$minor >= 3 )); then
+            echo 'ref=da059a4c357baff2e866068593307b9503bc4440' >> "$GITHUB_OUTPUT"
+            echo 'web_sdk=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'ref=d649ab93bf0bab097c5e19098a2893741d39d62c' >> "$GITHUB_OUTPUT"
+            echo 'web_sdk=false' >> "$GITHUB_OUTPUT"
+          fi
 
       - uses: actions/checkout@v4
         with:
           ref: refs/tags/${{ env.RELEASE_TAG }}
           persist-credentials: false
 
+      # Manual backfills may target an SDK tag older than this workflow.
+      - uses: actions/checkout@v4
+        if: steps.source.outputs.web_sdk == 'true'
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: release-automation
+          sparse-checkout: .github/playground
+          persist-credentials: false
+
       - uses: actions/checkout@v4
         with:
           repository: tuyangJs/jadeview-playground
-          ref: d649ab93bf0bab097c5e19098a2893741d39d62c
+          ref: ${{ steps.source.outputs.ref }}
           path: release-playground
           persist-credentials: false
 
@@ -57,7 +76,15 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: release-playground/hosts/go/go.mod
-          cache-dependency-path: examples/go.sum
+          cache-dependency-path: release-playground/hosts/go/go.sum
+
+      - name: 应用 JadeView 3.3 Go 宿主适配
+        if: steps.source.outputs.web_sdk == 'true'
+        run: |
+          set -euo pipefail
+          patch="$GITHUB_WORKSPACE/release-automation/.github/playground/abi-0x00030004.patch"
+          git -C release-playground apply --unidiff-zero --check "$patch"
+          git -C release-playground apply --unidiff-zero "$patch"
 
       - name: 构建 Playground 前端
         working-directory: release-playground
@@ -66,15 +93,11 @@ jobs:
           npm run build
           test -s web/dist/index.html && test -s web/dist/pane.html
 
-      - name: 锁定 SDK 并准备独立运行的 Go 宿主
+      - name: 准备旧版 Go 宿主
+        if: steps.source.outputs.web_sdk == 'false'
         run: |
           set -euo pipefail
           host=release-playground/hosts/go
-          module=github.com/luoxueyousheng/JadeViewGo/v3
-          go -C "$host" mod edit "-require=$module@$RELEASE_TAG"
-          go -C "$host" mod tidy
-          grep -F "$module $RELEASE_TAG" examples/go.sum | sort > "$RUNNER_TEMP/sdk-sum"
-          grep -F "$module $RELEASE_TAG" "$host/go.sum" | sort | diff -u "$RUNNER_TEMP/sdk-sum" -
           python3 - "$host/main.go" <<'PY'
           from pathlib import Path
           import sys
@@ -99,6 +122,19 @@ jobs:
           p.write_text(src, encoding="utf-8")
           PY
           gofmt -w "$host/main.go"
+
+      - name: 验证 Go SDK 版本与原生运行库
+        run: |
+          set -euo pipefail
+          host=release-playground/hosts/go
+          module=github.com/luoxueyousheng/JadeViewGo/v3
+          go -C "$host" mod edit "-require=$module@$RELEASE_TAG"
+          go -C "$host" mod tidy
+          go -C "$host" mod verify
+          sdk_dir="$(go -C "$host" list -mod=readonly -m -f '{{.Dir}}' "$module")"
+          for f in lib/windows_{amd64,386,arm64}/JadeView.dll lib/linux_{amd64,arm64}/libJadeView.so; do
+            cmp "$f" "$sdk_dir/$f"
+          done
           go -C "$host" test -mod=readonly ./...
 
       - name: 打包 Windows 和 Linux Playground
