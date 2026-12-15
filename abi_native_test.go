@@ -11,9 +11,9 @@ func TestNativeConfigLayout(t *testing.T) {
 	type layout struct {
 		windowSize, backOff, iconOff, settingsSize, profileOff, zoomOff, featuresSize, menuSize, menuIconOff, menuIconSize uintptr
 	}
-	want := layout{160, 144, 152, 128, 96, 112, 24, 72, 40, 32}
+	want := layout{160, 144, 152, 120, 88, 104, 32, 72, 40, 32}
 	if unsafe.Sizeof(uintptr(0)) == 4 {
-		want = layout{124, 112, 120, 88, 64, 72, 20, 40, 24, 16}
+		want = layout{124, 112, 120, 88, 60, 72, 24, 40, 24, 16}
 	}
 	var w cWindowOptions
 	var s cWebViewSettingsFields
@@ -29,12 +29,17 @@ func TestNativeConfigLayout(t *testing.T) {
 	o.HideTitlebarRefresh = true
 	o.NoFrame = true
 	co := o.toC(wp)
-	cs := (&WebViewSettings{ZoomFactor: 1.25, ProfileName: "abi-test"}).toC(wp)
+	cs := (&WebViewSettings{ZoomFactor: 1.25, ProfileName: "abi-test", IPCAllowedOrigins: "https://example.com"}).toC(wp)
 	if co.structSize != uint32(want.windowSize) || co.abiVersion != ABIVersion ||
 		co.noframe != 1 || co.titlebarBack != 1 || co.titlebarRefresh != 0 || co.titlebarIcon != 1 ||
 		cs.structSize != uint32(want.settingsSize) || cs.abiVersion != ABIVersion ||
-		cs.zoomFactor != 1.25 || cs.profileName == nil {
+		cs.zoomFactor != 1.25 || cs.profileName == nil || cs.ipcAllowedOrigins == nil || *cs.ipcAllowedOrigins != 'h' {
 		t.Fatal("unexpected native config translation")
+	}
+	o.CornerRadius = CornerRadiusLarge
+	f := o.features(wp)
+	if f == nil || f.cornerRadius != uint32(CornerRadiusLarge) || f.size != uint32(want.featuresSize) {
+		t.Fatal("unexpected corner radius translation")
 	}
 }
 

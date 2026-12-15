@@ -167,6 +167,7 @@ var (
 	procRequestRedraw         = np("request_redraw")
 	procSendIPCMessage        = np("send_ipc_message")
 	procSetWindowBackdrop     = np("set_window_backdrop")
+	procSetWindowBorderColor  = np("set_window_border_color")
 	procSetWindowBgColor      = np("set_window_background_color")
 	procSetWindowFullscreen   = np("set_window_fullscreen")
 	procGetWindowBounds       = np("get_window_bounds")

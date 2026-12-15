@@ -22,7 +22,7 @@ type MenuIcon struct {
 type MenuItem struct {
 	ID, ParentID, Label, Accelerator string
 	Kind                             MenuKind
-	Disabled, Checked                bool
+	Disabled, Checked, Dangerous     bool
 	Icon                             MenuIcon
 }
 
@@ -33,6 +33,9 @@ func (m MenuItem) flags() uint32 {
 	}
 	if m.Checked {
 		flags |= 2
+	}
+	if m.Dangerous {
+		flags |= 4
 	}
 	return flags
 }

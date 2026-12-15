@@ -106,8 +106,7 @@ func (s *WebViewSettings) toC(pool *cstrPool) *C.WebViewSettings {
 	c.user_agent = pool.s(s.UserAgent)
 	c.preload_js = pool.s(s.PreloadJS)
 	c.allow_fullscreen = b2i(s.AllowFullscreen)
-	c.postmessage_allowed_origins = pool.s(s.PostMessageAllowedOrigins)
-	c.cors_allowed_origins = pool.s(s.CORSAllowedOrigins)
+	c.ipc_allowed_origins = pool.s(s.IPCAllowedOrigins)
 	c.password_autofill = b2i(s.PasswordAutofill)
 	c.form_autofill = b2i(s.FormAutofill)
 	c.incognito = b2i(s.Incognito)
@@ -142,10 +141,10 @@ func CreateEmptyWindow(parentID uint32, opts *WindowOptions) uint32 {
 }
 
 func (o *WindowOptions) features(pool *cstrPool) *C.JadeWindowFeatures {
-	if o == nil || (!o.ContentProtection && !o.AutoSaveState && o.Splash == nil) {
+	if o == nil || (!o.ContentProtection && !o.AutoSaveState && o.Splash == nil && o.CornerRadius == CornerRadiusDefault) {
 		return nil
 	}
-	f := &C.JadeWindowFeatures{struct_size: C.sizeof_JadeWindowFeatures, abi_version: C.uint32_t(ABIVersion), content_protection: b2i(o.ContentProtection), auto_save_state: b2i(o.AutoSaveState)}
+	f := &C.JadeWindowFeatures{struct_size: C.sizeof_JadeWindowFeatures, abi_version: C.uint32_t(ABIVersion), content_protection: b2i(o.ContentProtection), auto_save_state: b2i(o.AutoSaveState), corner_radius: C.uint32_t(o.CornerRadius)}
 	if s := o.Splash; s != nil {
 		// cgo 不允许 C 结构内嵌 Go 指针。两层原生结构以及 LOGO 都放到 C 内存。
 		raw := C.calloc(1, C.sizeof_JadeSplashOptions)
@@ -180,10 +179,11 @@ func Reload(webviewID uint32) bool {
 	return C.reload_webview_window(C.uint32_t(webviewID)) == 1
 }
 
+// SetTitle 设置窗口标题；传空字符串恢复跟随默认 WebView 的页面标题。
 func SetTitle(windowID uint32, title string) bool {
-	pool := &cstrPool{}
-	defer pool.free()
-	return C.set_window_title(C.uint32_t(windowID), pool.s(title)) == 1
+	value := C.CString(title)
+	defer C.free(unsafe.Pointer(value))
+	return C.set_window_title(C.uint32_t(windowID), value) == 1
 }
 
 func SetSize(windowID uint32, width, height int) bool {

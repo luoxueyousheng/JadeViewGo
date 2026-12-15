@@ -17,8 +17,19 @@ var Theme = struct {
 
 // TitleBarStyle 是 v3 窗口标题栏样式，与 NoFrame 独立。
 var TitleBarStyle = struct {
-	Default, Hidden, Overlay string
-}{"default", "hidden", "BarOverlay"}
+	Default, Hidden, Overlay, OverlayRounded string
+}{"default", "hidden", "BarOverlay", "BarOverlay_Rounded"}
+
+// CornerRadius 是创建窗口时的圆角预设；无边框窗口忽略它。
+type CornerRadius uint32
+
+const (
+	CornerRadiusDefault CornerRadius = iota
+	CornerRadiusSmall
+	CornerRadiusMedium
+	CornerRadiusLarge
+	CornerRadiusExtraLarge
+)
 
 // WindowLevel 窗口层级（SetLevel）。
 var WindowLevel = struct {
@@ -31,10 +42,11 @@ var WindowLevel = struct {
 // Backdrop 窗口材质（SetBackdrop，Windows 11 DWM）。
 // 使用材质需建窗时 Transparent=true 且页面背景透明；纯色底用 SetBackgroundColor。
 var Backdrop = struct {
-	Mica    string // 云母：从壁纸取色，窗口主背景（低开销，推荐）
-	MicaAlt string // 云母变体：色调更深，适合侧边栏/分区
-	Acrylic string // 亚克力：实时高斯模糊，适合弹层/Flyout（中开销）
-}{"mica", "micaAlt", "acrylic"}
+	Mica     string // 云母：从壁纸取色，窗口主背景（低开销，推荐）
+	MicaAlt  string // 云母变体：色调更深，适合侧边栏/分区
+	JadeMica string // Windows 动态壁纸材质
+	Acrylic  string // 亚克力：实时高斯模糊，适合弹层/Flyout（中开销）
+}{"mica", "micaAlt", "jademica", "acrylic"}
 
 // MsgBoxType 消息框类型（MessageBoxParams.Type），与状态色对应。
 var MsgBoxType = struct {

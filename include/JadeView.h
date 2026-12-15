@@ -45,13 +45,9 @@ typedef struct WebViewSettings {
    */
   int32_t allow_fullscreen;
   /**
-   * PostMessage 允许来源，逗号或分号分隔；* 允许所有来源
+   * IPC 请求的来源白名单，逗号或分号分隔；窗口等前端原生接口要求明确列出外部来源
    */
-  const char *postmessage_allowed_origins;
-  /**
-   * CORS 允许来源，逗号或分号分隔；* 允许所有来源
-   */
-  const char *cors_allowed_origins;
+  const char *ipc_allowed_origins;
   /**
    * 是否启用账号/密码自动填充 (0=禁用, 1=启用)
    */
@@ -128,7 +124,7 @@ typedef struct WebViewWindowOptions {
    */
   int32_t noframe;
   /**
-   * default=系统标题栏，hidden=隐藏标题栏，BarOverlay=标题栏按钮覆盖层；NULL 等同 default。
+   * default=系统标题栏，hidden=隐藏标题栏，BarOverlay=标题栏按钮覆盖层, BarOverlay_Rounded=大圆角覆盖层；NULL 等同 default。
    */
   const char *title_bar_style;
   /**
@@ -208,7 +204,7 @@ typedef struct WebViewWindowOptions {
    */
   int32_t no_activate;
   /**
-   * 创建时背景材质：default、mica、micaAlt 或 acrylic；NULL 为默认背景。
+   * 创建时背景材质：default、mica、micaAlt、jademica 或 acrylic；NULL 为默认背景。
    */
   const char *background_material;
   /**
@@ -314,7 +310,7 @@ typedef struct MessageBoxParams {
    */
   const char *detail;
   /**
-   * 按钮列表，JSON格式
+   * 按钮文本，以 | 分隔
    */
   const char *buttons;
   /**
@@ -486,7 +482,8 @@ typedef struct JadeMenuItemDesc {
    */
   uint32_t kind;
   /**
-   * 1 disables the item, 2 marks a checkbox or radio item as checked.
+   * 1 disables the item, 2 marks a checkbox or radio item as checked,
+   * 4 marks the item as dangerous (drawn with the danger color).
    */
   uint32_t flags;
   /**
@@ -514,7 +511,8 @@ typedef struct JadeContextMenuItemDesc {
    */
   uint32_t kind;
   /**
-   * 1 disables the item, 2 marks a checkbox or radio item as checked.
+   * 1 disables the item, 2 marks a checkbox or radio item as checked,
+   * 4 marks the item as dangerous (drawn with the danger color).
    */
   uint32_t flags;
   struct JadeMenuIconDesc icon;
@@ -561,6 +559,11 @@ typedef struct JadeWindowFeatures {
    * Optional startup splash for this window.
    */
   const struct JadeSplashOptions *splash;
+  /**
+   * Creation-only radius preset: 0 default, 1 small, 2 medium, 3 large, 4 extra large.
+   * Ignored for borderless windows.
+   */
+  uint32_t corner_radius;
 } JadeWindowFeatures;
 
 
@@ -589,8 +592,6 @@ typedef struct JadeWindowFeatures {
 #define JADEVIEW_EVENT_NOTIFICATION_FAILED "notification-failed"
 // 通知已显示
 #define JADEVIEW_EVENT_NOTIFICATION_SHOWN "notification-shown"
-// 收到前端 postMessage
-#define JADEVIEW_EVENT_POSTMESSAGE_RECEIVED "postmessage-received"
 // 第二个实例启动
 #define JADEVIEW_EVENT_SECOND_INSTANCE "second-instance"
 // 系统主题变化
@@ -627,6 +628,10 @@ typedef struct JadeWindowFeatures {
 #define JADEVIEW_EVENT_WINDOW_RESIZED "window-resized"
 // 窗口状态变化（最大化/还原等）
 #define JADEVIEW_EVENT_WINDOW_STATE_CHANGED "window-state-changed"
+
+
+// Windows JadeMica dynamic wallpaper material
+#define JADEVIEW_BACKDROP_JADEMICA "jademica"
 
 
 // -----------------------
@@ -700,7 +705,7 @@ typedef void (JADEVIEW_CALL *JadeEventCallback)(const struct JadeEvent*, void*);
 #define JADE_DOCUMENT_REPLACED -13
 #define JADE_CANCELLED -14
 #define JADE_TIMED_OUT -15
-#define JADE_ABI_VERSION 0x00030003
+#define JADE_ABI_VERSION 0x00030004
 #define JADE_SPLASH_DISABLED 1
 #define JADE_RESOURCE_REASON_EXPLICIT_CONTROLLED 0
 #define JADE_RESOURCE_REASON_NATIVE_SELECTED 1
@@ -758,7 +763,7 @@ void JADEVIEW_CALL free_resource_delivery_info(struct ResourceDeliveryInfo* out)
 // - 仅接受带 JadeTweak 平台根证明和叶子签名的 JAPK v2 包
 // - 不接受运行时注入的任意公钥，也不回退到旧签名协议或无签名格式
 // # 说明
-// - app_name、app_signature 和当前进程 EXE 名必须与平台证明一致
+// - app_name 和 app_signature 必须与平台证明一致
 // - 证书到期或吊销不影响已签包的离线密码学验证
 // - 错误信息通过 jade_on 事件异步通知
 int32_t JADEVIEW_CALL JadeView_load_from_bytes(const uint8_t* japk_data, size_t data_size);
@@ -894,6 +899,7 @@ int32_t JADEVIEW_CALL webview_can_go_back(uint32_t webview_id);
 int32_t JADEVIEW_CALL webview_can_go_forward(uint32_t webview_id);
 // 设置窗口标题
 // window_id is a Window ID, not a WebView ID.
+// An empty title resumes following the default WebView's current page title.
 int32_t JADEVIEW_CALL set_window_title(uint32_t window_id, const char* title);
 // 设置窗口大小
 // window_id is a Window ID, not a WebView ID.
@@ -992,10 +998,14 @@ int32_t JADEVIEW_CALL set_window_backdrop(uint32_t window_id, const char* backdr
 // 设置窗口背景色（纯色底）：#RRGGBBAA
 // window_id is a Window ID, not a WebView ID.
 int32_t JADEVIEW_CALL set_window_background_color(uint32_t window_id, const char* background_color_hex);
+// Windows: set the color of a JadeView-drawn window border (not a menu border).
+// Accepts #RRGGBB or #RRGGBBAA. Alpha is clamped to 0x1A..=0xFF.
+// NULL or an empty string restores the default. Returns 1 if queued, or 0 if rejected.
+int32_t JADEVIEW_CALL set_window_border_color(uint32_t window_id, const char* border_color_hex);
 // 设置窗口全屏
 // window_id is a Window ID, not a WebView ID.
 int32_t JADEVIEW_CALL set_window_fullscreen(uint32_t window_id, int32_t fullscreen);
-// window_id is a Window ID, not a WebView ID.
+// Writes a complete, null-terminated JSON object or returns 0.
 int32_t JADEVIEW_CALL get_window_bounds(uint32_t window_id, char* buffer, int32_t buffer_size);
 // window_id is a Window ID, not a WebView ID.
 int32_t JADEVIEW_CALL is_window_minimized(uint32_t window_id);

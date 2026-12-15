@@ -12,8 +12,9 @@ type WindowOptions struct {
 	Height              int
 	Resizable           bool
 	NoFrame             bool
-	TitleBarStyle       string // default / hidden / BarOverlay
-	BackgroundMaterial  string // default / mica / micaAlt / acrylic
+	TitleBarStyle       string       // default / hidden / BarOverlay / BarOverlay_Rounded
+	BackgroundMaterial  string       // default / mica / micaAlt / jademica / acrylic
+	CornerRadius        CornerRadius // 自绘有边框窗口的创建期圆角预设
 	HideTitlebarBack    bool
 	HideTitlebarRefresh bool
 	HideTitlebarIcon    bool
@@ -58,24 +59,23 @@ func DefaultWindowOptions() WindowOptions {
 
 // WebViewSettings 对应 C 的 WebViewSettings。
 type WebViewSettings struct {
-	Autoplay                  bool    // 允许媒体自动播放
-	BackgroundThrottling      bool    // true=禁用背景限速（false=库默认限速策略）
-	AllowRightClick           bool    // 允许页面右键菜单
-	UserAgent                 string  // 空=默认 UA
-	PreloadJS                 string  // 页面加载前注入的 JS，空=不注入
-	AllowFullscreen           bool    // 允许页面全屏
-	PostMessageAllowedOrigins string  // postMessage 白名单（单个域名），空=默认
-	CORSAllowedOrigins        string  // CORS 来源白名单（逗号分隔），空=默认
-	PasswordAutofill          bool    // 账号/密码自动填充
-	FormAutofill              bool    // 通用表单自动填充
-	Incognito                 bool    // 无痕模式
-	DisableClipboard          bool    // 禁用剪贴板读写权限
-	ProxyURL                  string  // 代理，如 "http://host:port"/"socks5://host:port"，空=不使用
-	Focused                   bool    // 创建后 WebView 自动获取焦点
-	ProfileName               string  // Windows WebView2 / Linux 命名 Profile
-	DevTools                  int32   // 0=跟随全局，1=启用，2=禁用
-	ZoomFactor                float64 // 0=引擎默认
-	BackgroundColor           string  // 空=继承窗口背景
+	Autoplay             bool    // 允许媒体自动播放
+	BackgroundThrottling bool    // true=禁用背景限速（false=库默认限速策略）
+	AllowRightClick      bool    // 允许页面右键菜单
+	UserAgent            string  // 空=默认 UA
+	PreloadJS            string  // 页面加载前注入的 JS，空=不注入
+	AllowFullscreen      bool    // 允许页面全屏
+	IPCAllowedOrigins    string  // IPC 来源白名单（逗号或分号分隔）；外部来源应显式列出
+	PasswordAutofill     bool    // 账号/密码自动填充
+	FormAutofill         bool    // 通用表单自动填充
+	Incognito            bool    // 无痕模式
+	DisableClipboard     bool    // 禁用剪贴板读写权限
+	ProxyURL             string  // 代理，如 "http://host:port"/"socks5://host:port"，空=不使用
+	Focused              bool    // 创建后 WebView 自动获取焦点
+	ProfileName          string  // Windows WebView2 / Linux 命名 Profile
+	DevTools             int32   // 0=跟随全局，1=启用，2=禁用
+	ZoomFactor           float64 // 0=引擎默认
+	BackgroundColor      string  // 空=继承窗口背景
 }
 
 // DefaultWebViewSettings 返回一组桌面应用常用默认值（与 DefaultWindowOptions 对称）：
@@ -121,7 +121,7 @@ type MessageBoxParams struct {
 	Title     string
 	Message   string
 	Detail    string
-	Buttons   string // JSON 数组
+	Buttons   string // 按钮文本，以 | 分隔
 	DefaultID int
 	CancelID  int
 	Type      string // none / info / warning / error

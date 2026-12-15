@@ -19,7 +19,6 @@ const (
 	EventNotificationDismissed = "notification-dismissed" // 通知已关闭
 	EventNotificationFailed    = "notification-failed"    // 通知显示失败
 	EventNotificationShown     = "notification-shown"     // 通知已显示
-	EventPostMessageReceived   = "postmessage-received"   // 收到前端 postMessage
 	EventSecondInstance        = "second-instance"        // 第二个实例启动（单实例模式）
 	EventThemeChanged          = "theme-changed"          // 系统主题变化
 	EventTrayEvent             = "tray-event"             // 托盘图标事件

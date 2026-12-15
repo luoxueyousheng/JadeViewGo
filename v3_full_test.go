@@ -87,6 +87,14 @@ func TestV3DesktopIntegration(t *testing.T) {
 	}
 	defer Close(window)
 	wait(func() bool { s, rc := GetWebViewState(view); return rc == 0 && s.State == ObjectReady }, "WebView ready")
+	if !SetTitle(window, "") {
+		t.Fatal("resetting the window title to follow the page was rejected")
+	}
+	if runtime.GOOS == "windows" {
+		if !SetWindowBorderColor(window, "#3264A8FF") || !SetWindowBorderColor(window, "") {
+			t.Fatal("setting or resetting the Windows window border color was rejected")
+		}
+	}
 	wsub := OnWindowEvent(window, EventTypeCreated, enqueue)
 	vsub := OnWebViewEvent(view, EventTypeCreated, enqueue)
 	if wsub == 0 || vsub == 0 {

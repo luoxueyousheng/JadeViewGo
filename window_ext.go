@@ -128,6 +128,13 @@ func SetBackgroundColor(windowID uint32, colorHex string) bool {
 	return C.set_window_background_color(C.uint32_t(windowID), pool.s(colorHex)) == 1
 }
 
+// SetWindowBorderColor 是 Windows 自绘窗口功能；Linux 运行库不支持。
+func SetWindowBorderColor(windowID uint32, colorHex string) bool {
+	pool := &cstrPool{}
+	defer pool.free()
+	return C.set_window_border_color(C.uint32_t(windowID), pool.s(colorHex)) == 1
+}
+
 func SetEnabled(windowID uint32, enabled bool) bool {
 	return C.set_window_enabled(C.uint32_t(windowID), b2i(enabled)) == 1
 }

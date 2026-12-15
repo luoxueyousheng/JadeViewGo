@@ -41,26 +41,26 @@ type cWindowOptions struct {
 	titlebarIcon       int32
 }
 type cWebViewSettingsFields struct {
-	structSize                uint32
-	abiVersion                uint32
-	autoplay                  int32
-	backgroundThrottling      int32
-	allowRightClick           int32
-	userAgent                 *byte
-	preloadJS                 *byte
-	allowFullscreen           int32
-	postmessageAllowedOrigins *byte
-	corsAllowedOrigins        *byte
-	passwordAutofill          int32
-	formAutofill              int32
-	incognito                 int32
-	disableClipboard          int32
-	proxyURL                  *byte
-	focused                   int32
-	profileName               *byte
-	devtools                  int32
-	zoomFactor                float64
-	backgroundColor           *byte
+	structSize           uint32
+	abiVersion           uint32
+	autoplay             int32
+	backgroundThrottling int32
+	allowRightClick      int32
+	userAgent            *byte
+	preloadJS            *byte
+	allowFullscreen      int32
+	ipcAllowedOrigins    *byte
+	passwordAutofill     int32
+	formAutofill         int32
+	incognito            int32
+	disableClipboard     int32
+	proxyURL             *byte
+	focused              int32
+	profileName          *byte
+	devtools             int32
+	_                    [8 - unsafe.Sizeof(uintptr(0))]byte // MSVC x86 aligns double to 8 bytes
+	zoomFactor           float64
+	backgroundColor      *byte
 }
 
 func bi32(b bool) int32 {
@@ -131,8 +131,7 @@ func (s *WebViewSettings) toC(pool *cstrs) *cWebViewSettings {
 	c.userAgent = pool.p(s.UserAgent)
 	c.preloadJS = pool.p(s.PreloadJS)
 	c.allowFullscreen = bi32(s.AllowFullscreen)
-	c.postmessageAllowedOrigins = pool.p(s.PostMessageAllowedOrigins)
-	c.corsAllowedOrigins = pool.p(s.CORSAllowedOrigins)
+	c.ipcAllowedOrigins = pool.p(s.IPCAllowedOrigins)
 	c.passwordAutofill = bi32(s.PasswordAutofill)
 	c.formAutofill = bi32(s.FormAutofill)
 	c.incognito = bi32(s.Incognito)
@@ -167,10 +166,10 @@ func CreateEmptyWindow(parentID uint32, opts *WindowOptions) uint32 {
 }
 
 func (o *WindowOptions) features(pool *cstrs) *cWindowFeatures {
-	if o == nil || (!o.ContentProtection && !o.AutoSaveState && o.Splash == nil) {
+	if o == nil || (!o.ContentProtection && !o.AutoSaveState && o.Splash == nil && o.CornerRadius == CornerRadiusDefault) {
 		return nil
 	}
-	f := &cWindowFeatures{size: uint32(unsafe.Sizeof(cWindowFeatures{})), abi: ABIVersion, contentProtection: bi32(o.ContentProtection), autoSaveState: bi32(o.AutoSaveState)}
+	f := &cWindowFeatures{size: uint32(unsafe.Sizeof(cWindowFeatures{})), abi: ABIVersion, contentProtection: bi32(o.ContentProtection), autoSaveState: bi32(o.AutoSaveState), cornerRadius: uint32(o.CornerRadius)}
 	if s := o.Splash; s != nil {
 		f.splash = &cSplashOptions{size: uint32(unsafe.Sizeof(cSplashOptions{})), abi: ABIVersion, flags: uint32(b2u(s.Disabled)),
 			path: pool.p(s.LogoPath), data: unsafe.SliceData(s.LogoData), dataSize: uintptr(len(s.LogoData)), background: s.BackgroundColor, accent: s.AccentColor, minimumMS: s.MinimumMS}
@@ -182,6 +181,7 @@ type cWindowFeatures struct {
 	size, abi                        uint32
 	contentProtection, autoSaveState int32
 	splash                           *cSplashOptions
+	cornerRadius                     uint32
 }
 
 type cSplashOptions struct {
@@ -230,9 +230,10 @@ func CanGoForward(webviewID uint32) bool {
 	return i32(r) == 1
 }
 
+// SetTitle 设置窗口标题；传空字符串恢复跟随默认 WebView 的页面标题。
 func SetTitle(windowID uint32, title string) bool {
 	pool := &cstrs{}
-	r, _, _ := procSetWindowTitle.Call(uintptr(windowID), uintptr(unsafe.Pointer(pool.p(title))))
+	r, _, _ := procSetWindowTitle.Call(uintptr(windowID), uintptr(unsafe.Pointer(pool.pAlways(title))))
 	runtime.KeepAlive(pool)
 	return i32(r) == 1
 }
@@ -484,6 +485,14 @@ func SetBackdrop(windowID uint32, backdropType string) bool {
 func SetBackgroundColor(windowID uint32, colorHex string) bool {
 	pool := &cstrs{}
 	r, _, _ := procSetWindowBgColor.Call(uintptr(windowID), uintptr(unsafe.Pointer(pool.p(colorHex))))
+	runtime.KeepAlive(pool)
+	return i32(r) == 1
+}
+
+// SetWindowBorderColor 设置 Windows 自绘窗口边框颜色；传空字符串恢复默认。
+func SetWindowBorderColor(windowID uint32, colorHex string) bool {
+	pool := &cstrs{}
+	r, _, _ := procSetWindowBorderColor.Call(uintptr(windowID), uintptr(unsafe.Pointer(pool.p(colorHex))))
 	runtime.KeepAlive(pool)
 	return i32(r) == 1
 }
