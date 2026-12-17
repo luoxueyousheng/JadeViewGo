@@ -32,8 +32,8 @@ func GetWebViewBounds(webviewID uint32) (WebViewLayout, int32) {
 	}, 0
 }
 
-// DefaultWebView 查找 Window 的默认 WebView；没有默认视图时返回 0。
-func DefaultWebView(windowID uint32) uint32 {
+// GetDefaultWebView 查找 Window 的默认 WebView；没有默认视图时返回 0。
+func GetDefaultWebView(windowID uint32) uint32 {
 	return uint32(C.get_default_webview(C.uint32_t(windowID)))
 }
 
@@ -42,8 +42,8 @@ func SetDefaultWebView(windowID, webviewID uint32) bool {
 	return C.set_default_webview(C.uint32_t(windowID), C.uint32_t(webviewID)) == 0
 }
 
-// WebViewParentWindow 返回 WebView 所属 Window 的 ID。
-func WebViewParentWindow(webviewID uint32) uint32 {
+// GetWebViewParentWindow 返回 WebView 所属 Window 的 ID。
+func GetWebViewParentWindow(webviewID uint32) uint32 {
 	return uint32(C.get_webview_parent_window_id(C.uint32_t(webviewID)))
 }
 
@@ -87,8 +87,8 @@ func ReloadWebView(webviewID uint32) RequestID {
 	return RequestID(C.reload_webview(C.uint32_t(webviewID)))
 }
 
-// ExecuteJavaScript 提交脚本；用 GetRequestResult 查询结果，完成后调用 ReleaseRequest。
-func ExecuteJavaScript(webviewID uint32, script string) RequestID {
+// ExecuteWebViewScript 提交脚本；用 GetRequestResult 查询结果，完成后调用 ReleaseRequest。
+func ExecuteWebViewScript(webviewID uint32, script string) RequestID {
 	pool := &cstrPool{}
 	defer pool.free()
 	return RequestID(C.execute_webview_script(C.uint32_t(webviewID), pool.s(script)))
@@ -117,7 +117,7 @@ func RecreateWebView(webviewID uint32, url string, settings *WebViewSettings) Re
 }
 
 // GetRequestResult 返回请求快照及原生状态码（0 表示查询成功）。
-func GetRequestResult(id RequestID) (RequestResult, int32) {
+func nativeGetRequestResult(id RequestID) (RequestResult, int32) {
 	var out C.JadeRequestResult
 	r := int32(C.get_request_result(C.uint64_t(id), &out))
 	if r != 0 {
@@ -127,7 +127,7 @@ func GetRequestResult(id RequestID) (RequestResult, int32) {
 	return RequestResult{RequestState(out.state), int32(out.error_code), uint32(out.object_id), C.GoString(out.message)}, 0
 }
 
-func ReleaseRequest(id RequestID) int32 { return int32(C.release_request(C.uint64_t(id))) }
+func nativeReleaseRequest(id RequestID) int32 { return int32(C.release_request(C.uint64_t(id))) }
 
 func GetWindowState(windowID uint32) (ObjectState, int32) {
 	var out C.JadeObjectState

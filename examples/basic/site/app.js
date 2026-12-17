@@ -1,6 +1,7 @@
-'use strict';
+import { jade } from './vendor/jadeview/index.js';
+
 const $ = s => document.querySelector(s);
-const hasJade = typeof window.jade !== 'undefined';
+const hasJade = jade.isAvailable();
 
 /* ============ Toast（DESIGN.md §12） ============ */
 const TOAST_ICON = { info: '#i-info', success: '#i-check', warning: '#i-warn', error: '#i-error' };

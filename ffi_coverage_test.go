@@ -51,7 +51,8 @@ func TestV3HeaderCoverage(t *testing.T) {
 	}
 	slices.Sort(missing)
 	// Both are covered by a copied Go TypedEvent with GC ownership; Clone makes an independent copy.
-	if !slices.Equal(missing, []string{"event_clone", "event_free"}) {
+	// The request-based reload_webview supersedes the bool-only reload_webview_window.
+	if !seen["reload_webview"] || !slices.Equal(missing, []string{"event_clone", "event_free", "reload_webview_window"}) {
 		t.Fatalf("unexpected unbound ABI: %v", missing)
 	}
 }

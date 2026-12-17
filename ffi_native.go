@@ -131,10 +131,10 @@ var (
 	// --- window ---
 	procCreateWebviewWindow = np("create_webview_window")
 
-	procGetWindowHwnd       = np("get_window_hwnd")
-	procGetWindowID         = np("get_window_id")
-	procNavigateToURL       = np("navigate_to_url")
-	procReloadWebviewWindow = np("reload_webview_window")
+	procGetWindowHwnd = np("get_window_hwnd")
+	procGetWindowID   = np("get_window_id")
+	procNavigateToURL = np("navigate_to_url")
+
 	procWebviewGoBack       = np("webview_go_back")
 	procWebviewGoForward    = np("webview_go_forward")
 	procWebviewCanGoBack    = np("webview_can_go_back")

@@ -1,11 +1,11 @@
 package jadeview
 
-// 本文件是 Windows(纯 Go)与 Linux(cgo)两套实现共享的公共类型与常量，
+// 本文件是 Windows 和 Linux 各后端共享的公共类型与常量，
 // 不得引入 cgo 或平台相关依赖。
 
 // WindowOptions 对应 C 的 WebViewWindowOptions。
 type WindowOptions struct {
-	// Splash 可选；预览运行库在 Windows 绘制启动画面。
+	// Splash 可选；在 Windows 绘制启动画面。
 	Splash              *SplashOptions
 	Title               string
 	Width               int

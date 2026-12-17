@@ -104,14 +104,14 @@ func main() {
 	jadeview.On(jadeview.EventThemeChanged, func(_ uint32, data string) string {
 		fmt.Printf("[事件] 系统主题变化: %s\n", data)
 		// 转发给前端，System 模式下页面据此重算明暗
-		if view := jadeview.DefaultWebView(mainWindowID.Load()); view != 0 {
+		if view := jadeview.GetDefaultWebView(mainWindowID.Load()); view != 0 {
 			jadeview.SendIPCMessage(view, "theme-changed", data)
 		}
 		return ""
 	})
 	jadeview.On(jadeview.EventWindowStateChanged, func(id uint32, data string) string {
 		// 转发给前端：Linux 自绘窗口据此切换 最大化/还原 图标、去掉圆角阴影贴边显示
-		if view := jadeview.DefaultWebView(id); id == mainWindowID.Load() && view != 0 {
+		if view := jadeview.GetDefaultWebView(id); id == mainWindowID.Load() && view != 0 {
 			jadeview.SendIPCMessage(view, "window-state-changed", data)
 		}
 		return ""
@@ -246,7 +246,7 @@ func onAppReady(data []byte) {
 	// 前端启动即可同步读取、无需异步等 "env" IPC（该通道仍保留作兜底）。
 	settings := jadeview.DefaultWebViewSettings()
 	if plan == 2 {
-		settings.PostMessageAllowedOrigins = strings.TrimSuffix(url, "/index.html")
+		settings.IPCAllowedOrigins = strings.TrimSuffix(url, "/index.html")
 	}
 	settings.PreloadJS = fmt.Sprintf("window.__JV_ENV={os:%q,arch:%q,win11:%v};",
 		runtime.GOOS, runtime.GOARCH, win11)
@@ -263,7 +263,7 @@ func onAppReady(data []byte) {
 	// 图标色初始按浅色主题给，前端探测到实际明暗后经 apply-titlebar 通道再同步。
 	// 非 Win11 平台的纯色背景由前端启动时经 set-backdrop(none) 随明暗主题设置。
 	if win11 {
-		jadeview.SetBackdrop(windowID, jadeview.Backdrop.Mica)
+		jadeview.SetWindowBackdrop(windowID, jadeview.Backdrop.Mica)
 	}
 	if runtime.GOOS == "windows" {
 		applyTitlebar(windowID, "#1A1A1A", "#E5E5E5")
@@ -363,7 +363,7 @@ func onDragDrop(_ uint32, data string) string {
 	if typ != "over" { // over 随鼠标移动高频触发，不刷控制台
 		fmt.Printf("[事件] drag-drop: %s\n", data)
 	}
-	if view := jadeview.DefaultWebView(mainWindowID.Load()); view != 0 {
+	if view := jadeview.GetDefaultWebView(mainWindowID.Load()); view != 0 {
 		go jadeview.SendIPCMessage(view, "drag-drop", data)
 	}
 	switch typ {
@@ -381,10 +381,10 @@ func onMenuCommand(_ uint32, data string) string {
 	windowID := mainWindowID.Load()
 	switch jsonStr(data, "item_id") {
 	case "show":
-		jadeview.SetVisible(windowID, true)
-		jadeview.SetFocus(windowID)
+		jadeview.SetWindowVisible(windowID, true)
+		jadeview.SetWindowFocus(windowID)
 	case "hide":
-		jadeview.SetVisible(windowID, false)
+		jadeview.SetWindowVisible(windowID, false)
 	case "quit":
 		jadeview.Exit()
 	}
@@ -392,7 +392,7 @@ func onMenuCommand(_ uint32, data string) string {
 }
 
 func applyTitlebar(windowID uint32, foreground, hover string) {
-	jadeview.SetTitlebarStyle(windowID, jadeview.TitlebarStyleOptions{Height: titlebarHeight, ForegroundColor: foreground, ButtonHoverBackgroundColor: hover})
+	jadeview.SetWindowTitleBarStyle(windowID, jadeview.TitlebarStyleOptions{Height: titlebarHeight, ForegroundColor: foreground, ButtonHoverBackgroundColor: hover})
 }
 
 func registerIPCHandlers() {
@@ -411,7 +411,7 @@ func registerIPCHandlers() {
 		if mode == "" {
 			return "缺少 mode"
 		}
-		ok := jadeview.SetTheme(jadeview.WebViewParentWindow(wid), mode)
+		ok := jadeview.SetWindowTheme(jadeview.GetWebViewParentWindow(wid), mode)
 		return fmt.Sprintf("set_window_theme(%s): %v", mode, ok)
 	})
 
@@ -423,10 +423,10 @@ func registerIPCHandlers() {
 			return "标题栏: 前端自绘控制按钮（随主题自动换色，无需覆盖层）"
 		}
 		if strings.Contains(data, "true") {
-			applyTitlebar(jadeview.WebViewParentWindow(wid), "#FFFFFF", "#3A3A3A")
+			applyTitlebar(jadeview.GetWebViewParentWindow(wid), "#FFFFFF", "#3A3A3A")
 			return "标题栏: 深色图标方案"
 		}
-		applyTitlebar(jadeview.WebViewParentWindow(wid), "#1A1A1A", "#E5E5E5")
+		applyTitlebar(jadeview.GetWebViewParentWindow(wid), "#1A1A1A", "#E5E5E5")
 		return "标题栏: 浅色图标方案"
 	})
 
@@ -439,13 +439,13 @@ func registerIPCHandlers() {
 			if color == "" {
 				color = "#F3F3F3FF"
 			}
-			ok := jadeview.SetBackgroundColor(jadeview.WebViewParentWindow(wid), color)
+			ok := jadeview.SetWindowBackgroundColor(jadeview.GetWebViewParentWindow(wid), color)
 			return fmt.Sprintf("纯色背景 %s: %v", color, ok)
 		}
 		if runtime.GOOS != "windows" {
 			return "系统材质（Mica/Acrylic）仅 Windows 11 支持，请使用纯色背景"
 		}
-		ok := jadeview.SetBackdrop(jadeview.WebViewParentWindow(wid), t)
+		ok := jadeview.SetWindowBackdrop(jadeview.GetWebViewParentWindow(wid), t)
 		return fmt.Sprintf("set_window_backdrop(%s): %v", t, ok)
 	})
 
@@ -455,7 +455,7 @@ func registerIPCHandlers() {
 		if level <= 0 {
 			level = 1.0
 		}
-		ok := jadeview.SetZoom(wid, level)
+		ok := jadeview.SetWebViewZoom(wid, level)
 		return fmt.Sprintf("set_webview_zoom(%.2f): %v", level, ok)
 	})
 
@@ -528,19 +528,19 @@ func registerIPCHandlers() {
 
 	// --- 异步对话框：弹框后立即返回，结果经 SendIPCMessage 推回页面 ---
 	jadeview.RegisterIPCHandler("open-file", func(wid uint32, _ string) string {
-		jadeview.ShowOpenDialogAsync(jadeview.FileDialogParams{WindowID: jadeview.WebViewParentWindow(wid), Title: "选择文件"},
+		jadeview.ShowOpenDialogAsync(jadeview.FileDialogParams{WindowID: jadeview.GetWebViewParentWindow(wid), Title: "选择文件"},
 			func(result string) { jadeview.SendIPCMessage(wid, "dialog-result", result) })
 		return "打开对话框已弹出"
 	})
 	jadeview.RegisterIPCHandler("save-file", func(wid uint32, _ string) string {
-		jadeview.ShowSaveDialogAsync(jadeview.FileDialogParams{WindowID: jadeview.WebViewParentWindow(wid), Title: "保存为"},
+		jadeview.ShowSaveDialogAsync(jadeview.FileDialogParams{WindowID: jadeview.GetWebViewParentWindow(wid), Title: "保存为"},
 			func(result string) { jadeview.SendIPCMessage(wid, "dialog-result", result) })
 		return "保存对话框已弹出"
 	})
 	jadeview.RegisterIPCHandler("msgbox", func(wid uint32, _ string) string {
 		jadeview.ShowMessageBoxAsync(jadeview.MessageBoxParams{
-			WindowID: jadeview.WebViewParentWindow(wid), Title: "提示", Message: "这是一个来自 Go 的消息框",
-			Type: jadeview.MsgBoxType.Info, Buttons: `["确定","取消"]`,
+			WindowID: jadeview.GetWebViewParentWindow(wid), Title: "提示", Message: "这是一个来自 Go 的消息框",
+			Type: jadeview.MsgBoxType.Info, Buttons: "确定|取消",
 		}, func(result string) { jadeview.SendIPCMessage(wid, "dialog-result", result) })
 		return "消息框已弹出"
 	})
@@ -594,47 +594,47 @@ func registerIPCHandlers() {
 	jadeview.RegisterIPCHandler("toggle-top", func(wid uint32, _ string) string {
 		top := !alwaysOnTop.Load()
 		alwaysOnTop.Store(top)
-		jadeview.SetAlwaysOnTop(jadeview.WebViewParentWindow(wid), top)
+		jadeview.SetWindowAlwaysOnTop(jadeview.GetWebViewParentWindow(wid), top)
 		return fmt.Sprintf("置顶: %v", top)
 	})
 	jadeview.RegisterIPCHandler("minimize", func(wid uint32, _ string) string {
-		jadeview.Minimize(jadeview.WebViewParentWindow(wid))
+		jadeview.MinimizeWindow(jadeview.GetWebViewParentWindow(wid))
 		return "已最小化"
 	})
 	// maximize / close 供前端自绘控制按钮调用（非 Windows 的 no-titlebar 窗口）
 	jadeview.RegisterIPCHandler("maximize", func(wid uint32, _ string) string {
-		jadeview.ToggleMaximize(jadeview.WebViewParentWindow(wid))
-		return fmt.Sprintf("最大化切换，当前: %v", jadeview.IsMaximized(jadeview.WebViewParentWindow(wid)))
+		jadeview.ToggleWindowMaximize(jadeview.GetWebViewParentWindow(wid))
+		return fmt.Sprintf("最大化切换，当前: %v", jadeview.IsWindowMaximized(jadeview.GetWebViewParentWindow(wid)))
 	})
 	jadeview.RegisterIPCHandler("close", func(wid uint32, _ string) string {
-		jadeview.Close(jadeview.WebViewParentWindow(wid))
+		jadeview.CloseWindow(jadeview.GetWebViewParentWindow(wid))
 		return "关闭请求已发出"
 	})
 	jadeview.RegisterIPCHandler("bounds", func(wid uint32, _ string) string {
-		v, _ := jadeview.GetWindowBounds(jadeview.WebViewParentWindow(wid))
+		v, _ := jadeview.GetWindowBounds(jadeview.GetWebViewParentWindow(wid))
 		return "窗口边界: " + v
 	})
 	jadeview.RegisterIPCHandler("hwnd", func(wid uint32, _ string) string {
 		// Linux 下句柄语义由库决定（可能为 0），此处仅作演示。
-		h := jadeview.GetWindowHWND(jadeview.WebViewParentWindow(wid))
+		h := jadeview.GetWindowHWND(jadeview.GetWebViewParentWindow(wid))
 		back := jadeview.GetWindowID(h)
-		return fmt.Sprintf("HWND=0x%X → 反查窗口ID=%d（当前=%d）", h, back, jadeview.WebViewParentWindow(wid))
+		return fmt.Sprintf("HWND=0x%X → 反查窗口ID=%d（当前=%d）", h, back, jadeview.GetWebViewParentWindow(wid))
 	})
 	jadeview.RegisterIPCHandler("fullscreen", func(wid uint32, _ string) string {
-		to := !jadeview.IsFullscreen(jadeview.WebViewParentWindow(wid))
-		jadeview.SetFullscreen(jadeview.WebViewParentWindow(wid), to)
+		to := !jadeview.IsWindowFullscreen(jadeview.GetWebViewParentWindow(wid))
+		jadeview.SetWindowFullscreen(jadeview.GetWebViewParentWindow(wid), to)
 		return fmt.Sprintf("全屏: %v", to)
 	})
 	jadeview.RegisterIPCHandler("devtools", func(wid uint32, _ string) string {
-		if jadeview.IsDevtoolsOpen(wid) {
-			jadeview.CloseDevtools(wid)
+		if jadeview.IsWebViewDevToolsOpen(wid) {
+			jadeview.CloseWebViewDevTools(wid)
 			return "DevTools 已关闭"
 		}
-		jadeview.OpenDevtools(wid)
+		jadeview.OpenWebViewDevTools(wid)
 		return "DevTools 已打开"
 	})
 	jadeview.RegisterIPCHandler("flash", func(wid uint32, _ string) string {
 		// Windows 闪烁任务栏；Linux 对应 urgency 提示，依桌面环境而定
-		return fmt.Sprintf("闪烁窗口: %v", jadeview.FlashWindow(jadeview.WebViewParentWindow(wid), 5))
+		return fmt.Sprintf("闪烁窗口: %v", jadeview.FlashWindow(jadeview.GetWebViewParentWindow(wid), 5))
 	})
 }

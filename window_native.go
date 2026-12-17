@@ -193,7 +193,7 @@ type cSplashOptions struct {
 
 // --- 常用窗口操作（薄封装） ---
 
-func Navigate(webviewID uint32, url, headersJSON string) bool {
+func NavigateWebViewWithHeaders(webviewID uint32, url, headersJSON string) bool {
 	pool := &cstrs{}
 	r, _, _ := procNavigateToURL.Call(uintptr(webviewID),
 		uintptr(unsafe.Pointer(pool.p(url))), uintptr(unsafe.Pointer(pool.p(headersJSON))))
@@ -201,90 +201,85 @@ func Navigate(webviewID uint32, url, headersJSON string) bool {
 	return i32(r) == 1
 }
 
-func Reload(webviewID uint32) bool {
-	r, _, _ := procReloadWebviewWindow.Call(uintptr(webviewID))
-	return i32(r) == 1
-}
-
-// GoBack 导航历史后退（原生后退）。
-func GoBack(webviewID uint32) bool {
+// WebViewGoBack 导航历史后退（原生后退）。
+func WebViewGoBack(webviewID uint32) bool {
 	r, _, _ := procWebviewGoBack.Call(uintptr(webviewID))
 	return i32(r) == 1
 }
 
-// GoForward 导航历史前进（原生前进）。
-func GoForward(webviewID uint32) bool {
+// WebViewGoForward 导航历史前进（原生前进）。
+func WebViewGoForward(webviewID uint32) bool {
 	r, _, _ := procWebviewGoForward.Call(uintptr(webviewID))
 	return i32(r) == 1
 }
 
-// CanGoBack 查询当前页面能否后退。
-func CanGoBack(webviewID uint32) bool {
+// WebViewCanGoBack 查询当前页面能否后退。
+func WebViewCanGoBack(webviewID uint32) bool {
 	r, _, _ := procWebviewCanGoBack.Call(uintptr(webviewID))
 	return i32(r) == 1
 }
 
-// CanGoForward 查询当前页面能否前进。
-func CanGoForward(webviewID uint32) bool {
+// WebViewCanGoForward 查询当前页面能否前进。
+func WebViewCanGoForward(webviewID uint32) bool {
 	r, _, _ := procWebviewCanGoForward.Call(uintptr(webviewID))
 	return i32(r) == 1
 }
 
-// SetTitle 设置窗口标题；传空字符串恢复跟随默认 WebView 的页面标题。
-func SetTitle(windowID uint32, title string) bool {
+// SetWindowTitle 设置窗口标题；传空字符串恢复跟随默认 WebView 的页面标题。
+func SetWindowTitle(windowID uint32, title string) bool {
 	pool := &cstrs{}
 	r, _, _ := procSetWindowTitle.Call(uintptr(windowID), uintptr(unsafe.Pointer(pool.pAlways(title))))
 	runtime.KeepAlive(pool)
 	return i32(r) == 1
 }
 
-func SetSize(windowID uint32, width, height int) bool {
+func SetWindowSize(windowID uint32, width, height int) bool {
 	r, _, _ := procSetWindowSize.Call(uintptr(windowID), uintptr(uint32(int32(width))), uintptr(uint32(int32(height))))
 	return i32(r) == 1
 }
 
-func SetPosition(windowID uint32, x, y int) bool {
+func SetWindowPosition(windowID uint32, x, y int) bool {
 	r, _, _ := procSetWindowPosition.Call(uintptr(windowID), uintptr(uint32(int32(x))), uintptr(uint32(int32(y))))
 	return i32(r) == 1
 }
 
-func SetVisible(windowID uint32, visible bool) bool {
+func SetWindowVisible(windowID uint32, visible bool) bool {
 	r, _, _ := procSetWindowVisible.Call(uintptr(windowID), b2u(visible))
 	return i32(r) == 1
 }
 
-func SetFocus(windowID uint32) bool {
+func SetWindowFocus(windowID uint32) bool {
 	r, _, _ := procSetWindowFocus.Call(uintptr(windowID))
 	return i32(r) == 1
 }
 
-func SetAlwaysOnTop(windowID uint32, on bool) bool {
+func SetWindowAlwaysOnTop(windowID uint32, on bool) bool {
 	r, _, _ := procSetWindowAlwaysOnTop.Call(uintptr(windowID), b2u(on))
 	return i32(r) == 1
 }
 
-func Close(windowID uint32) bool {
+func CloseWindow(windowID uint32) bool {
 	r, _, _ := procCloseWindow.Call(uintptr(windowID))
 	return i32(r) == 1
 }
 
-func Minimize(windowID uint32) bool {
+func MinimizeWindow(windowID uint32) bool {
 	r, _, _ := procMinimizeWindow.Call(uintptr(windowID))
 	return i32(r) == 1
 }
 
-func ToggleMaximize(windowID uint32) bool {
+func ToggleWindowMaximize(windowID uint32) bool {
 	r, _, _ := procToggleMaximizeWindow.Call(uintptr(windowID))
 	return i32(r) == 1
 }
 
-func IsMaximized(windowID uint32) bool {
+func IsWindowMaximized(windowID uint32) bool {
 	r, _, _ := procIsWindowMaximized.Call(uintptr(windowID))
 	return i32(r) == 1
 }
 
-// WindowCount 返回当前窗口数量。
-func WindowCount() uint32 {
+// GetWindowCount 返回当前窗口数量。
+func GetWindowCount() uint32 {
 	r, _, _ := procGetWindowCount.Call()
 	return uint32(r)
 }
@@ -347,22 +342,22 @@ func ExitWait(timeoutMs uint32) int32 {
 
 // --- 窗口状态查询 ---
 
-func IsMinimized(windowID uint32) bool {
+func IsWindowMinimized(windowID uint32) bool {
 	r, _, _ := procIsWindowMinimized.Call(uintptr(windowID))
 	return i32(r) == 1
 }
 
-func IsVisible(windowID uint32) bool {
+func IsWindowVisible(windowID uint32) bool {
 	r, _, _ := procIsWindowVisible.Call(uintptr(windowID))
 	return i32(r) == 1
 }
 
-func IsFocused(windowID uint32) bool {
+func IsWindowFocused(windowID uint32) bool {
 	r, _, _ := procIsWindowFocused.Call(uintptr(windowID))
 	return i32(r) == 1
 }
 
-func IsFullscreen(windowID uint32) bool {
+func IsWindowFullscreen(windowID uint32) bool {
 	r, _, _ := procIsWindowFullscreen.Call(uintptr(windowID))
 	return i32(r) == 1
 }
@@ -397,60 +392,60 @@ func GetWindowID(hwnd uintptr) uint32 {
 
 // --- 尺寸 / 可调整 ---
 
-func SetMinSize(windowID uint32, width, height int) bool {
+func SetWindowMinSize(windowID uint32, width, height int) bool {
 	r, _, _ := procSetWindowMinSize.Call(uintptr(windowID), uintptr(uint32(int32(width))), uintptr(uint32(int32(height))))
 	return i32(r) == 1
 }
 
-func SetMaxSize(windowID uint32, width, height int) bool {
+func SetWindowMaxSize(windowID uint32, width, height int) bool {
 	r, _, _ := procSetWindowMaxSize.Call(uintptr(windowID), uintptr(uint32(int32(width))), uintptr(uint32(int32(height))))
 	return i32(r) == 1
 }
 
-func SetResizable(windowID uint32, resizable bool) bool {
+func SetWindowResizable(windowID uint32, resizable bool) bool {
 	r, _, _ := procSetWindowResizable.Call(uintptr(windowID), b2u(resizable))
 	return i32(r) == 1
 }
 
-func SetFullscreen(windowID uint32, fullscreen bool) bool {
+func SetWindowFullscreen(windowID uint32, fullscreen bool) bool {
 	r, _, _ := procSetWindowFullscreen.Call(uintptr(windowID), b2u(fullscreen))
 	return i32(r) == 1
 }
 
-// SetIgnoreCursorEvents 设置窗口是否穿透鼠标事件。
-func SetIgnoreCursorEvents(windowID uint32, ignore bool) bool {
+// SetWindowIgnoreCursorEvents 设置窗口是否穿透鼠标事件。
+func SetWindowIgnoreCursorEvents(windowID uint32, ignore bool) bool {
 	r, _, _ := procSetIgnoreCursorEvents.Call(uintptr(windowID), b2u(ignore))
 	return i32(r) == 1
 }
 
 // --- 外观 / 层级 ---
 
-func SetSkipTaskbar(windowID uint32, skip bool) bool {
+func SetWindowSkipTaskbar(windowID uint32, skip bool) bool {
 	r, _, _ := procSetWindowSkipTaskbar.Call(uintptr(windowID), b2u(skip))
 	return i32(r) == 1
 }
 
-func SetNoActivate(windowID uint32, noActivate bool) bool {
+func SetWindowNoActivate(windowID uint32, noActivate bool) bool {
 	r, _, _ := procSetWindowNoActivate.Call(uintptr(windowID), b2u(noActivate))
 	return i32(r) == 1
 }
 
-// SetLevel 设置窗口层级：topmost | normal | bottom | desktop。
-func SetLevel(windowID uint32, level string) bool {
+// SetWindowLevel 设置窗口层级：topmost | normal | bottom | desktop。
+func SetWindowLevel(windowID uint32, level string) bool {
 	pool := &cstrs{}
 	r, _, _ := procSetWindowLevel.Call(uintptr(windowID), uintptr(unsafe.Pointer(pool.p(level))))
 	runtime.KeepAlive(pool)
 	return i32(r) == 1
 }
 
-func SetContentProtection(windowID uint32, on bool) bool {
+func SetWindowContentProtection(windowID uint32, on bool) bool {
 	r, _, _ := procSetContentProtection.Call(uintptr(windowID), b2u(on))
 	return i32(r) == 1
 }
 
-// SetZoom 设置 WebView 缩放级别。
+// SetWebViewZoom 设置 WebView 缩放级别。
 // double 参数无法经整数寄存器传递（x64/arm64 走浮点寄存器），见 fltcall_windows_*.go。
-func SetZoom(webviewID uint32, level float64) bool {
+func SetWebViewZoom(webviewID uint32, level float64) bool {
 	return callF64I32(procSetWebviewZoom, webviewID, level) == 1
 }
 
@@ -461,28 +456,28 @@ func SetWindowFrame(windowID uint32, titleBarStyle string) bool {
 	return i32(r) == 1
 }
 
-func SetTheme(windowID uint32, theme string) bool {
+func SetWindowTheme(windowID uint32, theme string) bool {
 	pool := &cstrs{}
 	r, _, _ := procSetWindowTheme.Call(uintptr(windowID), uintptr(unsafe.Pointer(pool.p(theme))))
 	runtime.KeepAlive(pool)
 	return i32(r) == 1
 }
 
-// GetTheme 返回窗口主题（int32，含义见库文档）。
-func GetTheme(windowID uint32) int32 {
+// GetWindowTheme 返回窗口主题（int32，含义见库文档）。
+func GetWindowTheme(windowID uint32) int32 {
 	r, _, _ := procGetWindowTheme.Call(uintptr(windowID))
 	return i32(r)
 }
 
-func SetBackdrop(windowID uint32, backdropType string) bool {
+func SetWindowBackdrop(windowID uint32, backdropType string) bool {
 	pool := &cstrs{}
 	r, _, _ := procSetWindowBackdrop.Call(uintptr(windowID), uintptr(unsafe.Pointer(pool.p(backdropType))))
 	runtime.KeepAlive(pool)
 	return i32(r) == 1
 }
 
-// SetBackgroundColor 设置窗口纯色底：#RRGGBBAA。
-func SetBackgroundColor(windowID uint32, colorHex string) bool {
+// SetWindowBackgroundColor 设置窗口纯色底：#RRGGBBAA。
+func SetWindowBackgroundColor(windowID uint32, colorHex string) bool {
 	pool := &cstrs{}
 	r, _, _ := procSetWindowBgColor.Call(uintptr(windowID), uintptr(unsafe.Pointer(pool.p(colorHex))))
 	runtime.KeepAlive(pool)
@@ -497,12 +492,12 @@ func SetWindowBorderColor(windowID uint32, colorHex string) bool {
 	return i32(r) == 1
 }
 
-func SetEnabled(windowID uint32, enabled bool) bool {
+func SetWindowEnabled(windowID uint32, enabled bool) bool {
 	r, _, _ := procSetWindowEnabled.Call(uintptr(windowID), b2u(enabled))
 	return i32(r) == 1
 }
 
-func RequestRedraw(windowID uint32) bool {
+func RequestWindowRedraw(windowID uint32) bool {
 	r, _, _ := procRequestRedraw.Call(uintptr(windowID))
 	return i32(r) == 1
 }
@@ -510,8 +505,8 @@ func RequestRedraw(windowID uint32) bool {
 var procSetTitlebarStyle = np("set_titlebar_style")
 var procSetTitlebarComponents = np("set_titlebar_components")
 
-// SetTitlebarStyle 更新 Windows 标题栏颜色和高度。
-func SetTitlebarStyle(windowID uint32, style TitlebarStyleOptions) bool {
+// SetWindowTitleBarStyle 更新 Windows 标题栏颜色和高度。
+func SetWindowTitleBarStyle(windowID uint32, style TitlebarStyleOptions) bool {
 	pool := &cstrs{}
 	r, _, _ := procSetTitlebarStyle.Call(uintptr(windowID), uintptr(uint32(int32(style.Height))),
 		uintptr(unsafe.Pointer(pool.p(style.BackgroundColor))), uintptr(unsafe.Pointer(pool.p(style.ForegroundColor))),
@@ -521,8 +516,8 @@ func SetTitlebarStyle(windowID uint32, style TitlebarStyleOptions) bool {
 	return i32(r) == 1
 }
 
-// SetTitlebarComponents 一次更新五个 Windows 标题栏开关。
-func SetTitlebarComponents(windowID uint32, back, refresh, icon, minimize, maximize bool) bool {
+// SetWindowTitleBarComponents 一次更新五个 Windows 标题栏开关。
+func SetWindowTitleBarComponents(windowID uint32, back, refresh, icon, minimize, maximize bool) bool {
 	r, _, _ := procSetTitlebarComponents.Call(uintptr(windowID), b2u(back), b2u(refresh), b2u(icon), b2u(minimize), b2u(maximize))
 	return i32(r) == 1
 }
@@ -538,22 +533,22 @@ func SendIPCMessage(webviewID uint32, messageType, messageContent string) bool {
 	return i32(r) == 1
 }
 
-func OpenDevtools(webviewID uint32) bool {
+func OpenWebViewDevTools(webviewID uint32) bool {
 	r, _, _ := procOpenDevtools.Call(uintptr(webviewID))
 	return i32(r) == 1
 }
 
-func CloseDevtools(webviewID uint32) bool {
+func CloseWebViewDevTools(webviewID uint32) bool {
 	r, _, _ := procCloseDevtools.Call(uintptr(webviewID))
 	return i32(r) == 1
 }
 
-func IsDevtoolsOpen(webviewID uint32) bool {
+func IsWebViewDevToolsOpen(webviewID uint32) bool {
 	r, _, _ := procIsDevtoolsOpen.Call(uintptr(webviewID))
 	return i32(r) == 1
 }
 
-func ClearBrowsingData(webviewID uint32) bool {
+func ClearWebViewBrowsingData(webviewID uint32) bool {
 	r, _, _ := procClearBrowsingData.Call(uintptr(webviewID))
 	return i32(r) == 1
 }
@@ -573,11 +568,4 @@ func FlashWindow(windowID uint32, count uint32) bool {
 func ShowAboutDialog(windowID uint32) bool {
 	r, _, _ := procShowAboutDialog.Call(uintptr(windowID))
 	return i32(r) == 1
-}
-
-// CreateBorderlessWindow 创建无边框窗口，返回 Window ID。
-func CreateBorderlessWindow(url string, settings *WebViewSettings) uint32 {
-	opts := DefaultWindowOptions()
-	opts.NoFrame = true
-	return CreateWindow(url, 0, &opts, settings)
 }

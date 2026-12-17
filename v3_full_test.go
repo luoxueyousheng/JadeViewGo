@@ -60,7 +60,25 @@ func TestV3DesktopIntegration(t *testing.T) {
 	if app == 0 {
 		t.Fatal("OnAppEvent returned 0")
 	}
-	dir := t.TempDir()
+	dir, err := os.MkdirTemp("", "jadeview-desktop-test-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		// WebView2 child processes can release the profile after ExitWait returns.
+		deadline := time.Now().Add(5 * time.Second)
+		for {
+			err := os.RemoveAll(dir)
+			if err == nil {
+				return
+			}
+			if time.Now().After(deadline) {
+				t.Errorf("remove WebView test profile: %v", err)
+				return
+			}
+			time.Sleep(50 * time.Millisecond)
+		}
+	})
 	if !Init(false, filepath.Join(dir, "jade.log"), dir, "JadeViewGo integration", "com.jadeviewgo.integration", false) {
 		t.Fatal("Init rejected")
 	}
@@ -81,13 +99,35 @@ func TestV3DesktopIntegration(t *testing.T) {
 	opts := DefaultWindowOptions()
 	opts.HideWindow = true
 	window := CreateWindow("about:blank", 0, &opts, nil)
-	view := DefaultWebView(window)
+	view := GetDefaultWebView(window)
 	if window == 0 || view == 0 {
 		t.Fatal("failed to reserve window or WebView")
 	}
-	defer Close(window)
+	defer CloseWindow(window)
 	wait(func() bool { s, rc := GetWebViewState(view); return rc == 0 && s.State == ObjectReady }, "WebView ready")
-	if !SetTitle(window, "") {
+	if GetWebViewParentWindow(view) != window {
+		t.Fatal("WebView parent does not match the created window")
+	}
+	checkRequest := func(request RequestID, operation string) {
+		t.Helper()
+		if request == 0 {
+			t.Fatalf("%s was rejected", operation)
+		}
+		wait(func() bool {
+			result, rc := GetRequestResult(request)
+			if rc != StatusOK || result.State == RequestFailed || result.State == RequestCancelled {
+				t.Fatalf("%s: %+v (%d)", operation, result, rc)
+			}
+			return result.State == RequestSucceeded
+		}, operation)
+		if rc := ReleaseRequest(request); rc != StatusOK {
+			t.Fatalf("release %s: %d", operation, rc)
+		}
+	}
+	checkRequest(NavigateWebView(view, "about:blank"), "navigate")
+	checkRequest(ExecuteWebViewScript(view, "42"), "execute script")
+	checkRequest(ReloadWebView(view), "reload")
+	if !SetWindowTitle(window, "") {
 		t.Fatal("resetting the window title to follow the page was rejected")
 	}
 	if runtime.GOOS == "windows" {
@@ -133,7 +173,25 @@ func TestV3DesktopIntegration(t *testing.T) {
 	if !ok || !OffImmediate(EventWindowFocused, named) || OffImmediate(EventWindowFocused, named) {
 		t.Fatal("named immediate off failed")
 	}
-	if !SetContextMenu(view, []ContextMenuItem{{MenuItem: MenuItem{ID: "test-item", Label: "Test"}}}) || !ClearContextMenu(view) {
+	named, ok = On(EventWindowFocused, func(uint32, string) string { return "" })
+	if !ok {
+		t.Fatal("named subscription failed")
+	}
+	off := OffWait(EventWindowFocused, named)
+	if off == 0 || OffWait(EventWindowFocused, named) != 0 {
+		t.Fatal("named unsubscribe request was not created exactly once")
+	}
+	wait(func() bool {
+		r, code := GetRequestResult(off)
+		if code != StatusOK || r.State == RequestFailed || r.State == RequestCancelled {
+			t.Fatalf("named unsubscribe: %+v (%d)", r, code)
+		}
+		return r.State == RequestSucceeded
+	}, "named unsubscribe completion")
+	if code := ReleaseRequest(off); code != StatusOK {
+		t.Fatalf("release named unsubscribe request: %d", code)
+	}
+	if !SetWebViewContextMenu(view, []ContextMenuItem{{MenuItem: MenuItem{ID: "test-item", Label: "Test"}}}) || !ClearWebViewContextMenu(view) {
 		t.Fatal("setting or clearing view context menu failed")
 	}
 	file := filepath.Join(dir, "data.txt")

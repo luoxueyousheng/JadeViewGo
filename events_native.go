@@ -89,38 +89,11 @@ func On(event string, handler EventHandler) (uint32, bool) {
 	return cbID, true
 }
 
-// Off 异步注销事件处理器；只有原生确认在途回调已结束后才复用槽位。
-func Off(event string, cbID uint32) bool {
-	evMu.Lock()
-	slot := -1
-	for i, r := range evSlots {
-		if r != nil && !r.retiring && r.event == event && r.cbID == cbID && cbID != 0 {
-			slot = i
-			r.retiring = true
-			break
-		}
-	}
-	evMu.Unlock()
-	if slot < 0 {
-		return false
-	}
-
+func nativeNamedOffWait(event string, cbID uint32) RequestID {
 	pool := &cstrs{}
 	lo, hi, _ := procJadeOffWait.Call(uintptr(unsafe.Pointer(pool.p(event))), uintptr(cbID))
 	runtime.KeepAlive(pool)
-	id := requestID(lo, hi)
-	if id == 0 {
-		evMu.Lock()
-		evSlots[slot].retiring = false
-		evMu.Unlock()
-		return false
-	}
-	go drainEventRequest(id, func() {
-		evMu.Lock()
-		evSlots[slot] = nil
-		evMu.Unlock()
-	})
-	return true
+	return requestID(lo, hi)
 }
 
 // RegisterIPCHandler 订阅前端通过指定 channel 发送的 IPC 消息。

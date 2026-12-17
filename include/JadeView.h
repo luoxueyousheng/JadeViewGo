@@ -580,6 +580,8 @@ typedef struct JadeWindowFeatures {
 #define JADEVIEW_EVENT_GLOBAL_HOTKEY "global-hotkey"
 // JAPK 资源包加载失败
 #define JADEVIEW_EVENT_JAPK_LOAD_FAILED "japk-load-failed"
+// JAPK 资源包加载成功
+#define JADEVIEW_EVENT_JAPK_LOAD_SUCCESS "japk-load-success"
 // 菜单命令
 #define JADEVIEW_EVENT_MENU_COMMAND "menu-command"
 // 菜单显示错误

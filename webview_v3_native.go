@@ -34,8 +34,8 @@ type cWebViewLayout struct {
 	physical PhysicalRect
 }
 
-// DefaultWebView 查找 Window 的默认 WebView；没有默认视图时返回 0。
-func DefaultWebView(windowID uint32) uint32 {
+// GetDefaultWebView 查找 Window 的默认 WebView；没有默认视图时返回 0。
+func GetDefaultWebView(windowID uint32) uint32 {
 	lo, _, _ := procDefaultWebView.Call(uintptr(windowID))
 	return uint32(lo)
 }
@@ -46,8 +46,8 @@ func SetDefaultWebView(windowID, webviewID uint32) bool {
 	return i32(lo) == 0
 }
 
-// WebViewParentWindow 返回 WebView 所属 Window 的 ID。
-func WebViewParentWindow(webviewID uint32) uint32 {
+// GetWebViewParentWindow 返回 WebView 所属 Window 的 ID。
+func GetWebViewParentWindow(webviewID uint32) uint32 {
 	lo, _, _ := procWebViewParentWindow.Call(uintptr(webviewID))
 	return uint32(lo)
 }
@@ -98,8 +98,8 @@ func ReloadWebView(webviewID uint32) RequestID {
 	return requestID(lo, hi)
 }
 
-// ExecuteJavaScript 提交脚本；用 GetRequestResult 查询结果，完成后调用 ReleaseRequest。
-func ExecuteJavaScript(webviewID uint32, script string) RequestID {
+// ExecuteWebViewScript 提交脚本；用 GetRequestResult 查询结果，完成后调用 ReleaseRequest。
+func ExecuteWebViewScript(webviewID uint32, script string) RequestID {
 	pool := &cstrs{}
 	lo, hi, _ := procExecuteJavaScript.Call(uintptr(webviewID), uintptr(unsafe.Pointer(pool.p(script))))
 	runtime.KeepAlive(pool)
@@ -175,7 +175,7 @@ func GetWebViewBounds(webviewID uint32) (WebViewLayout, int32) {
 }
 
 // GetRequestResult 返回请求快照及原生状态码（0 表示查询成功）。
-func GetRequestResult(id RequestID) (RequestResult, int32) {
+func nativeGetRequestResult(id RequestID) (RequestResult, int32) {
 	var out cRequestResult
 	r := callRequestOut(procGetRequestResult, id, &out)
 	if r != 0 {
@@ -185,7 +185,7 @@ func GetRequestResult(id RequestID) (RequestResult, int32) {
 	return RequestResult{RequestState(out.state), out.errorCode, out.objectID, goString(uintptr(unsafe.Pointer(out.message)))}, 0
 }
 
-func ReleaseRequest(id RequestID) int32 {
+func nativeReleaseRequest(id RequestID) int32 {
 	if unsafe.Sizeof(uintptr(0)) == 4 {
 		r, _, _ := procReleaseRequest.Call(uintptr(uint32(id)), uintptr(id>>32))
 		return i32(r)

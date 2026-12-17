@@ -1,0 +1,167 @@
+diff --git a/hosts/go/actions.go b/hosts/go/actions.go
+index c11f285..8ef1754 100644
+--- a/hosts/go/actions.go
++++ b/hosts/go/actions.go
+@@ -116 +116 @@ func (h *host) dispatch(source, parent uint32, c command) (any, error) {
+-		return accepted(jade.SetBackgroundColor(parent, color+"ff"), action)
++		return accepted(jade.SetWindowBackgroundColor(parent, color+"ff"), action)
+@@ -143 +143 @@ func (h *host) dispatch(source, parent uint32, c command) (any, error) {
+-			if !jade.SetTitlebarComponents(id, flags["back"], flags["refresh"], flags["icon"], flags["minimize"], flags["maximize"]) {
++			if !jade.SetWindowTitleBarComponents(id, flags["back"], flags["refresh"], flags["icon"], flags["minimize"], flags["maximize"]) {
+@@ -151 +151 @@ func (h *host) dispatch(source, parent uint32, c command) (any, error) {
+-			if !h.cfg.hidden && !jade.SetVisible(id, true) {
++			if !h.cfg.hidden && !jade.SetWindowVisible(id, true) {
+@@ -154 +154 @@ func (h *host) dispatch(source, parent uint32, c command) (any, error) {
+-			return one(jade.SetFocus(id), action)
++			return one(jade.SetWindowFocus(id), action)
+@@ -156 +156 @@ func (h *host) dispatch(source, parent uint32, c command) (any, error) {
+-			return one(jade.Close(id), action)
++			return one(jade.CloseWindow(id), action)
+@@ -175 +175 @@ func (h *host) dispatch(source, parent uint32, c command) (any, error) {
+-			return one(jade.GoBack(source), op)
++			return one(jade.WebViewGoBack(source), op)
+@@ -182 +182 @@ func (h *host) dispatch(source, parent uint32, c command) (any, error) {
+-			return one(jade.Minimize(parent), op)
++			return one(jade.MinimizeWindow(parent), op)
+@@ -184 +184 @@ func (h *host) dispatch(source, parent uint32, c command) (any, error) {
+-			return one(jade.ToggleMaximize(parent), op)
++			return one(jade.ToggleWindowMaximize(parent), op)
+@@ -186 +186 @@ func (h *host) dispatch(source, parent uint32, c command) (any, error) {
+-			return one(jade.Close(parent), op)
++			return one(jade.CloseWindow(parent), op)
+@@ -189 +189 @@ func (h *host) dispatch(source, parent uint32, c command) (any, error) {
+-		return object{"canGoBack": jade.CanGoBack(source), "canGoForward": jade.CanGoForward(source)}, nil
++		return object{"canGoBack": jade.WebViewCanGoBack(source), "canGoForward": jade.WebViewCanGoForward(source)}, nil
+@@ -193 +193 @@ func (h *host) dispatch(source, parent uint32, c command) (any, error) {
+-			return accepted(jade.GoBack(source), action)
++			return accepted(jade.WebViewGoBack(source), action)
+@@ -195 +195 @@ func (h *host) dispatch(source, parent uint32, c command) (any, error) {
+-			return accepted(jade.GoForward(source), action)
++			return accepted(jade.WebViewGoForward(source), action)
+@@ -462 +462 @@ func (h *host) spawn(kind string, l launch) (any, error) {
+-	view := jade.DefaultWebView(id)
++	view := jade.GetDefaultWebView(id)
+@@ -464 +464 @@ func (h *host) spawn(kind string, l launch) (any, error) {
+-		jade.Close(id)
++		jade.CloseWindow(id)
+@@ -475,2 +475,2 @@ func (h *host) spawn(kind string, l launch) (any, error) {
+-		if !jade.SetTitlebarStyle(id, *custom) {
+-			jade.Close(id)
++		if !jade.SetWindowTitleBarStyle(id, *custom) {
++			jade.CloseWindow(id)
+@@ -481 +481 @@ func (h *host) spawn(kind string, l launch) (any, error) {
+-		jade.SetTitlebarStyle(id, jade.TitlebarStyleOptions{Height: 40})
++		jade.SetWindowTitleBarStyle(id, jade.TitlebarStyleOptions{Height: 40})
+@@ -538 +538 @@ func (h *host) windowStyle(w *window, id uint32, c command) (any, error) {
+-		ok = jade.SetTheme(id, val)
++		ok = jade.SetWindowTheme(id, val)
+@@ -545 +545 @@ func (h *host) windowStyle(w *window, id uint32, c command) (any, error) {
+-					if wid != id && row.followTheme && jade.SetTheme(wid, val) {
++					if wid != id && row.followTheme && jade.SetWindowTheme(wid, val) {
+@@ -558 +558 @@ func (h *host) windowStyle(w *window, id uint32, c command) (any, error) {
+-		ok = validMaterial(val) && jade.SetBackdrop(id, val)
++		ok = validMaterial(val) && jade.SetWindowBackdrop(id, val)
+@@ -593 +593 @@ func (h *host) windowStyle(w *window, id uint32, c command) (any, error) {
+-		ok = jade.SetSize(id, width, height)
++		ok = jade.SetWindowSize(id, width, height)
+@@ -606 +606 @@ func (h *host) windowStyle(w *window, id uint32, c command) (any, error) {
+-		ok = jade.SetTitlebarStyle(id, n)
++		ok = jade.SetWindowTitleBarStyle(id, n)
+@@ -611 +611 @@ func (h *host) windowStyle(w *window, id uint32, c command) (any, error) {
+-		setters := map[string]func(uint32, bool) bool{"topmost": jade.SetAlwaysOnTop, "resizable": jade.SetResizable, "protected": jade.SetContentProtection, "fullscreen": jade.SetFullscreen}
++		setters := map[string]func(uint32, bool) bool{"topmost": jade.SetWindowAlwaysOnTop, "resizable": jade.SetWindowResizable, "protected": jade.SetWindowContentProtection, "fullscreen": jade.SetWindowFullscreen}
+diff --git a/hosts/go/host.go b/hosts/go/host.go
+index f47a99a..1b12fc6 100644
+--- a/hosts/go/host.go
++++ b/hosts/go/host.go
+@@ -118 +118 @@ func (h *host) start(ctx context.Context) error {
+-	if !jade.SetWebviewPermissionDecisionHandler(h.decidePermission) {
++	if !jade.SetWebViewPermissionDecisionHandler(h.decidePermission) {
+@@ -171 +171 @@ func (h *host) start(ctx context.Context) error {
+-	view := jade.DefaultWebView(id)
++	view := jade.GetDefaultWebView(id)
+@@ -178 +178 @@ func (h *host) start(ctx context.Context) error {
+-		jade.SetTitlebarStyle(id, jade.TitlebarStyleOptions{Height: 48})
++		jade.SetWindowTitleBarStyle(id, jade.TitlebarStyleOptions{Height: 48})
+@@ -274 +274 @@ func (h *host) auth(source uint32, action string) (uint32, error) {
+-	parent := jade.WebViewParentWindow(source)
++	parent := jade.GetWebViewParentWindow(source)
+diff --git a/hosts/go/layout.go b/hosts/go/layout.go
+index 3f85412..673ccf3 100644
+--- a/hosts/go/layout.go
++++ b/hosts/go/layout.go
+@@ -209 +209 @@ func (h *host) paneCommand(parent uint32, c command) (any, error) {
+-		return resultOf(jade.ExecuteJavaScript(id, c.str("script")))
++		return resultOf(jade.ExecuteWebViewScript(id, c.str("script")))
+@@ -214 +214 @@ func (h *host) paneCommand(parent uint32, c command) (any, error) {
+-			ok = jade.GoBack(id)
++			ok = jade.WebViewGoBack(id)
+@@ -216 +216 @@ func (h *host) paneCommand(parent uint32, c command) (any, error) {
+-			ok = jade.GoForward(id)
++			ok = jade.WebViewGoForward(id)
+@@ -218 +218 @@ func (h *host) paneCommand(parent uint32, c command) (any, error) {
+-			ok = jade.OpenDevtools(id)
++			ok = jade.OpenWebViewDevTools(id)
+@@ -221 +221 @@ func (h *host) paneCommand(parent uint32, c command) (any, error) {
+-			ok = v >= .25 && v <= 5 && jade.SetZoom(id, v)
++			ok = v >= .25 && v <= 5 && jade.SetWebViewZoom(id, v)
+diff --git a/hosts/go/main.go b/hosts/go/main.go
+index 7316086..3a56e68 100644
+--- a/hosts/go/main.go
++++ b/hosts/go/main.go
+@@ -221 +221 @@ func run(args []string) error {
+-			if !jade.Close(h.main) {
++			if !jade.CloseWindow(h.main) {
+@@ -233 +233 @@ func run(args []string) error {
+-			jade.Close(h.main)
++			jade.CloseWindow(h.main)
+diff --git a/hosts/go/menus.go b/hosts/go/menus.go
+index 82c86db..1130479 100644
+--- a/hosts/go/menus.go
++++ b/hosts/go/menus.go
+@@ -67 +67 @@ func (h *host) contextMenu(parent, source uint32, mode string) (any, error) {
+-	if !jade.SetContextMenu(source, items) {
++	if !jade.SetWebViewContextMenu(source, items) {
+@@ -122,2 +122,2 @@ func (h *host) menuEvent(name string, source uint32, raw string) {
+-			jade.SetVisible(h.main, true)
+-			jade.SetFocus(h.main)
++			jade.SetWindowVisible(h.main, true)
++			jade.SetWindowFocus(h.main)
+@@ -125 +125 @@ func (h *host) menuEvent(name string, source uint32, raw string) {
+-			jade.Minimize(h.main)
++			jade.MinimizeWindow(h.main)
+@@ -127 +127 @@ func (h *host) menuEvent(name string, source uint32, raw string) {
+-			jade.Close(h.main)
++			jade.CloseWindow(h.main)
+@@ -135 +135 @@ func (h *host) menuEvent(name string, source uint32, raw string) {
+-			id = jade.WebViewParentWindow(source)
++			id = jade.GetWebViewParentWindow(source)
+diff --git a/hosts/go/smoke.go b/hosts/go/smoke.go
+index 7babf2f..61b8d0d 100644
+--- a/hosts/go/smoke.go
++++ b/hosts/go/smoke.go
+@@ -25 +25 @@ func (h *host) smoke() error {
+-			r, err := resultOf(jade.ExecuteJavaScript(id, "typeof window.__goPlaygroundSmokeRPC"))
++			r, err := resultOf(jade.ExecuteWebViewScript(id, "typeof window.__goPlaygroundSmokeRPC"))
+@@ -88 +88 @@ func (h *host) smoke() error {
+-	if _, err := resultOf(jade.ExecuteJavaScript(id, script)); err != nil {
++	if _, err := resultOf(jade.ExecuteWebViewScript(id, script)); err != nil {
+@@ -92 +92 @@ func (h *host) smoke() error {
+-		result, err := resultOf(jade.ExecuteJavaScript(id, `window.__goSmoke || ""`))
++		result, err := resultOf(jade.ExecuteWebViewScript(id, `window.__goSmoke || ""`))
+diff --git a/hosts/go/smoke_v3.go b/hosts/go/smoke_v3.go
+index 4b24439..650e54e 100644
+--- a/hosts/go/smoke_v3.go
++++ b/hosts/go/smoke_v3.go
+@@ -33 +33 @@ func (h *host) smokeExample(kind string, l launch, body string) error {
+-	defer jade.Close(id)
++	defer jade.CloseWindow(id)
+@@ -37 +37 @@ func (h *host) smokeExample(kind string, l launch, body string) error {
+-		r, e := resultOf(jade.ExecuteJavaScript(view, "typeof window.__goPlaygroundSmokeRPC"))
++		r, e := resultOf(jade.ExecuteWebViewScript(view, "typeof window.__goPlaygroundSmokeRPC"))
+@@ -56 +56 @@ func (h *host) smokeExample(kind string, l launch, body string) error {
+-	if _, err = resultOf(jade.ExecuteJavaScript(view, script)); err != nil {
++	if _, err = resultOf(jade.ExecuteWebViewScript(view, script)); err != nil {
+@@ -61 +61 @@ func (h *host) smokeExample(kind string, l launch, body string) error {
+-		r, e := resultOf(jade.ExecuteJavaScript(view, `window.__goV3Smoke || ""`))
++		r, e := resultOf(jade.ExecuteWebViewScript(view, `window.__goV3Smoke || ""`))

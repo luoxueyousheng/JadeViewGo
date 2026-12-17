@@ -85,6 +85,12 @@ jobs:
           patch="$GITHUB_WORKSPACE/release-automation/.github/playground/abi-0x00030004.patch"
           git -C release-playground apply --unidiff-zero --check "$patch"
           git -C release-playground apply --unidiff-zero "$patch"
+          # The checked-out SDK tag determines the Go names, not the ABI number.
+          if grep -q '^func GetDefaultWebView(' webview_v3_native.go; then
+            patch="$GITHUB_WORKSPACE/release-automation/.github/playground/v3-go-api.patch"
+            git -C release-playground apply --unidiff-zero --check "$patch"
+            git -C release-playground apply --unidiff-zero "$patch"
+          fi
 
       - name: 构建 Playground 前端
         working-directory: release-playground

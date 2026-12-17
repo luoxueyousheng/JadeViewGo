@@ -83,8 +83,8 @@ func GetPrinterList() (string, int32, bool) {
 
 // --- 打印 ---
 
-// Print 打开 WebView2 内置打印对话框。
-func Print(webviewID uint32) bool {
+// PrintWebView 打开 WebView2 内置打印对话框。
+func PrintWebView(webviewID uint32) bool {
 	return C.jade_print(C.uint32_t(webviewID)) == 1
 }
 
@@ -174,8 +174,8 @@ func UnregisterResource(tokenOrURL string) bool {
 	return C.unregister_resource(pool.s(tokenOrURL)) == 1
 }
 
-// ClearWindowResources 清理指定窗口的所有已注册资源，返回清理数量。
-func ClearWindowResources(webviewID uint32) int32 {
+// ClearWebViewResources 清理指定窗口的所有已注册资源，返回清理数量。
+func ClearWebViewResources(webviewID uint32) int32 {
 	return int32(C.clear_window_resources(C.uint32_t(webviewID)))
 }
 

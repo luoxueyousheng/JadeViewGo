@@ -20,8 +20,8 @@ func permissionDecision(view uint32, data string) PermissionDecision {
 	return normalizePermission(handler(view, data))
 }
 
-// SetWebviewPermissionDecisionHandler 注册同步三态处理器；传 nil 恢复浏览器默认策略。
-func SetWebviewPermissionDecisionHandler(handler PermissionDecisionHandler) bool {
+// SetWebViewPermissionDecisionHandler 注册同步三态处理器；传 nil 恢复浏览器默认策略。
+func SetWebViewPermissionDecisionHandler(handler PermissionDecisionHandler) bool {
 	permissionRegisterMu.Lock()
 	defer permissionRegisterMu.Unlock()
 	if !setPermissionCallback(handler != nil) {
@@ -33,5 +33,5 @@ func SetWebviewPermissionDecisionHandler(handler PermissionDecisionHandler) bool
 	return true
 }
 
-// ClearWebviewPermissionHandler 清除处理器，恢复浏览器默认策略。
-func ClearWebviewPermissionHandler() bool { return SetWebviewPermissionDecisionHandler(nil) }
+// ClearWebViewPermissionHandler 清除处理器，恢复浏览器默认策略。
+func ClearWebViewPermissionHandler() bool { return SetWebViewPermissionDecisionHandler(nil) }

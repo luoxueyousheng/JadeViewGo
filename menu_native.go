@@ -76,8 +76,8 @@ func SetWindowMenu(windowID uint32, items []MenuItem) bool {
 	return i32(r) == 1
 }
 
-// SetContextMenu 替换指定 WebView 的右键菜单模板，空表清除模板。
-func SetContextMenu(webviewID uint32, items []ContextMenuItem) bool {
+// SetWebViewContextMenu 替换指定 WebView 的右键菜单模板，空表清除模板。
+func SetWebViewContextMenu(webviewID uint32, items []ContextMenuItem) bool {
 	pool := &cstrs{}
 	var a []cContextMenuItem
 	if len(items) > 0 {
@@ -93,8 +93,8 @@ func SetContextMenu(webviewID uint32, items []ContextMenuItem) bool {
 
 var procClearContextMenu = np("jade_webview_clear_context_menu")
 
-// ClearContextMenu 恢复指定 WebView 的引擎默认右键菜单。
-func ClearContextMenu(view uint32) bool {
+// ClearWebViewContextMenu 恢复指定 WebView 的引擎默认右键菜单。
+func ClearWebViewContextMenu(view uint32) bool {
 	r, _, _ := procClearContextMenu.Call(uintptr(view))
 	return i32(r) == 1
 }

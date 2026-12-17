@@ -10,19 +10,19 @@ import "C"
 
 // --- 窗口状态查询 ---
 
-func IsMinimized(windowID uint32) bool {
+func IsWindowMinimized(windowID uint32) bool {
 	return C.is_window_minimized(C.uint32_t(windowID)) == 1
 }
 
-func IsVisible(windowID uint32) bool {
+func IsWindowVisible(windowID uint32) bool {
 	return C.is_window_visible(C.uint32_t(windowID)) == 1
 }
 
-func IsFocused(windowID uint32) bool {
+func IsWindowFocused(windowID uint32) bool {
 	return C.is_window_focused(C.uint32_t(windowID)) == 1
 }
 
-func IsFullscreen(windowID uint32) bool {
+func IsWindowFullscreen(windowID uint32) bool {
 	return C.is_window_fullscreen(C.uint32_t(windowID)) == 1
 }
 
@@ -52,49 +52,49 @@ func GetWindowID(hwnd uintptr) uint32 {
 
 // --- 尺寸 / 可调整 ---
 
-func SetMinSize(windowID uint32, width, height int) bool {
+func SetWindowMinSize(windowID uint32, width, height int) bool {
 	return C.set_window_min_size(C.uint32_t(windowID), C.int32_t(width), C.int32_t(height)) == 1
 }
 
-func SetMaxSize(windowID uint32, width, height int) bool {
+func SetWindowMaxSize(windowID uint32, width, height int) bool {
 	return C.set_window_max_size(C.uint32_t(windowID), C.int32_t(width), C.int32_t(height)) == 1
 }
 
-func SetResizable(windowID uint32, resizable bool) bool {
+func SetWindowResizable(windowID uint32, resizable bool) bool {
 	return C.set_window_resizable(C.uint32_t(windowID), b2i(resizable)) == 1
 }
 
-func SetFullscreen(windowID uint32, fullscreen bool) bool {
+func SetWindowFullscreen(windowID uint32, fullscreen bool) bool {
 	return C.set_window_fullscreen(C.uint32_t(windowID), b2i(fullscreen)) == 1
 }
 
-// SetIgnoreCursorEvents 设置窗口是否穿透鼠标事件。
-func SetIgnoreCursorEvents(windowID uint32, ignore bool) bool {
+// SetWindowIgnoreCursorEvents 设置窗口是否穿透鼠标事件。
+func SetWindowIgnoreCursorEvents(windowID uint32, ignore bool) bool {
 	return C.set_window_ignore_cursor_events(C.uint32_t(windowID), b2i(ignore)) == 1
 }
 
 // --- 外观 / 层级 ---
 
-func SetSkipTaskbar(windowID uint32, skip bool) bool {
+func SetWindowSkipTaskbar(windowID uint32, skip bool) bool {
 	return C.set_window_skip_taskbar(C.uint32_t(windowID), b2i(skip)) == 1
 }
 
-func SetNoActivate(windowID uint32, noActivate bool) bool {
+func SetWindowNoActivate(windowID uint32, noActivate bool) bool {
 	return C.set_window_no_activate(C.uint32_t(windowID), b2i(noActivate)) == 1
 }
 
-// SetLevel 设置窗口层级：topmost | normal | bottom | desktop。
-func SetLevel(windowID uint32, level string) bool {
+// SetWindowLevel 设置窗口层级：topmost | normal | bottom | desktop。
+func SetWindowLevel(windowID uint32, level string) bool {
 	pool := &cstrPool{}
 	defer pool.free()
 	return C.set_window_level(C.uint32_t(windowID), pool.s(level)) == 1
 }
 
-func SetContentProtection(windowID uint32, on bool) bool {
+func SetWindowContentProtection(windowID uint32, on bool) bool {
 	return C.set_content_protection(C.uint32_t(windowID), b2i(on)) == 1
 }
 
-func SetZoom(webviewID uint32, level float64) bool {
+func SetWebViewZoom(webviewID uint32, level float64) bool {
 	return C.set_webview_zoom(C.uint32_t(webviewID), C.double(level)) == 1
 }
 
@@ -104,25 +104,25 @@ func SetWindowFrame(windowID uint32, titleBarStyle string) bool {
 	return C.set_window_frame(C.uint32_t(windowID), pool.s(titleBarStyle)) == 1
 }
 
-func SetTheme(windowID uint32, theme string) bool {
+func SetWindowTheme(windowID uint32, theme string) bool {
 	pool := &cstrPool{}
 	defer pool.free()
 	return C.set_window_theme(C.uint32_t(windowID), pool.s(theme)) == 1
 }
 
-// GetTheme 返回窗口主题（int32，含义见库文档）。
-func GetTheme(windowID uint32) int32 {
+// GetWindowTheme 返回窗口主题（int32，含义见库文档）。
+func GetWindowTheme(windowID uint32) int32 {
 	return int32(C.get_window_theme(C.uint32_t(windowID)))
 }
 
-func SetBackdrop(windowID uint32, backdropType string) bool {
+func SetWindowBackdrop(windowID uint32, backdropType string) bool {
 	pool := &cstrPool{}
 	defer pool.free()
 	return C.set_window_backdrop(C.uint32_t(windowID), pool.s(backdropType)) == 1
 }
 
-// SetBackgroundColor 设置窗口纯色底：#RRGGBBAA。
-func SetBackgroundColor(windowID uint32, colorHex string) bool {
+// SetWindowBackgroundColor 设置窗口纯色底：#RRGGBBAA。
+func SetWindowBackgroundColor(windowID uint32, colorHex string) bool {
 	pool := &cstrPool{}
 	defer pool.free()
 	return C.set_window_background_color(C.uint32_t(windowID), pool.s(colorHex)) == 1
@@ -135,16 +135,16 @@ func SetWindowBorderColor(windowID uint32, colorHex string) bool {
 	return C.set_window_border_color(C.uint32_t(windowID), pool.s(colorHex)) == 1
 }
 
-func SetEnabled(windowID uint32, enabled bool) bool {
+func SetWindowEnabled(windowID uint32, enabled bool) bool {
 	return C.set_window_enabled(C.uint32_t(windowID), b2i(enabled)) == 1
 }
 
-func RequestRedraw(windowID uint32) bool {
+func RequestWindowRedraw(windowID uint32) bool {
 	return C.request_redraw(C.uint32_t(windowID)) == 1
 }
 
-// SetTitlebarStyle 更新标题栏样式；原生库仅在 Windows 支持此功能。
-func SetTitlebarStyle(windowID uint32, style TitlebarStyleOptions) bool {
+// SetWindowTitleBarStyle 更新标题栏样式；原生库仅在 Windows 支持此功能。
+func SetWindowTitleBarStyle(windowID uint32, style TitlebarStyleOptions) bool {
 	pool := &cstrPool{}
 	defer pool.free()
 	return C.set_titlebar_style(C.uint32_t(windowID), C.int32_t(style.Height), pool.s(style.BackgroundColor),
@@ -152,8 +152,8 @@ func SetTitlebarStyle(windowID uint32, style TitlebarStyleOptions) bool {
 		pool.s(style.ButtonHoverForegroundColor)) == 1
 }
 
-// SetTitlebarComponents 一次更新五个标题栏开关；原生库仅在 Windows 支持。
-func SetTitlebarComponents(windowID uint32, back, refresh, icon, minimize, maximize bool) bool {
+// SetWindowTitleBarComponents 一次更新五个标题栏开关；原生库仅在 Windows 支持。
+func SetWindowTitleBarComponents(windowID uint32, back, refresh, icon, minimize, maximize bool) bool {
 	return C.set_titlebar_components(C.uint32_t(windowID), b2i(back), b2i(refresh), b2i(icon), b2i(minimize), b2i(maximize)) == 1
 }
 
@@ -166,13 +166,13 @@ func SendIPCMessage(webviewID uint32, messageType, messageContent string) bool {
 	return C.send_ipc_message(C.uint32_t(webviewID), pool.s(messageType), pool.s(messageContent)) == 1
 }
 
-func OpenDevtools(webviewID uint32) bool  { return C.open_devtools(C.uint32_t(webviewID)) == 1 }
-func CloseDevtools(webviewID uint32) bool { return C.close_devtools(C.uint32_t(webviewID)) == 1 }
-func IsDevtoolsOpen(webviewID uint32) bool {
+func OpenWebViewDevTools(webviewID uint32) bool  { return C.open_devtools(C.uint32_t(webviewID)) == 1 }
+func CloseWebViewDevTools(webviewID uint32) bool { return C.close_devtools(C.uint32_t(webviewID)) == 1 }
+func IsWebViewDevToolsOpen(webviewID uint32) bool {
 	return C.is_devtools_open(C.uint32_t(webviewID)) == 1
 }
 
-func ClearBrowsingData(webviewID uint32) bool {
+func ClearWebViewBrowsingData(webviewID uint32) bool {
 	return C.clear_browsing_data(C.uint32_t(webviewID)) == 1
 }
 

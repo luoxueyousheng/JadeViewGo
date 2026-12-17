@@ -2,6 +2,16 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/),版本号跟随上游 JadeView。
 
+## v3.3.2 - 2026-12-17
+
+- 窗口和 WebView 操作统一为显式的 v3 Go 命名，不保留旧名称。移除旧 `Reload`，改用可查询结果的 `ReloadWebView`。基础示例迁移到新版 Go API 和 Web SDK。
+
+- Windows 和 Linux 的五套原生库统一更新到上游正式版 `3.3.2.26L01`，ABI 仍为 `0x00030004`。
+- 新增 `EventJapkLoadSuccess`，对应原生 `japk-load-success` 事件。
+- 移除便捷函数 `CreateBorderlessWindow`；统一使用 `CreateWindow`，在 `WindowOptions` 中设置 `NoFrame: true`。
+- 补齐 Linux amd64 cgo 的前进、后退及可用性查询，增加各后端导出一致性检查。
+- 新增 `OffWait` 供命名事件调用者查询注销完成；`Off` 继续由 SDK 自动清理请求。
+
 ## v3.3.1 - 2026-12-15
 
 - 对接 JadeView 3.3 / ABI `0x00030004`。Windows 386/arm64、Linux amd64/arm64 同步到 `3.3.1.26L01`；Windows amd64 暂用同 ABI 的 `3.3.0.26L01`。

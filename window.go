@@ -169,67 +169,76 @@ func (o *WindowOptions) features(pool *cstrPool) *C.JadeWindowFeatures {
 
 // --- 常用窗口操作（薄封装） ---
 
-func Navigate(webviewID uint32, url, headersJSON string) bool {
+func NavigateWebViewWithHeaders(webviewID uint32, url, headersJSON string) bool {
 	pool := &cstrPool{}
 	defer pool.free()
 	return C.navigate_to_url(C.uint32_t(webviewID), pool.s(url), pool.s(headersJSON)) == 1
 }
 
-func Reload(webviewID uint32) bool {
-	return C.reload_webview_window(C.uint32_t(webviewID)) == 1
+// WebViewGoBack 请求指定 WebView 在导航历史中后退。
+func WebViewGoBack(webviewID uint32) bool {
+	return C.webview_go_back(C.uint32_t(webviewID)) == 1
 }
 
-// SetTitle 设置窗口标题；传空字符串恢复跟随默认 WebView 的页面标题。
-func SetTitle(windowID uint32, title string) bool {
+// WebViewGoForward 请求指定 WebView 在导航历史中前进。
+func WebViewGoForward(webviewID uint32) bool {
+	return C.webview_go_forward(C.uint32_t(webviewID)) == 1
+}
+
+// WebViewCanGoBack 查询指定 WebView 能否后退。
+func WebViewCanGoBack(webviewID uint32) bool {
+	return C.webview_can_go_back(C.uint32_t(webviewID)) == 1
+}
+
+// WebViewCanGoForward 查询指定 WebView 能否前进。
+func WebViewCanGoForward(webviewID uint32) bool {
+	return C.webview_can_go_forward(C.uint32_t(webviewID)) == 1
+}
+
+// SetWindowTitle 设置窗口标题；传空字符串恢复跟随默认 WebView 的页面标题。
+func SetWindowTitle(windowID uint32, title string) bool {
 	value := C.CString(title)
 	defer C.free(unsafe.Pointer(value))
 	return C.set_window_title(C.uint32_t(windowID), value) == 1
 }
 
-func SetSize(windowID uint32, width, height int) bool {
+func SetWindowSize(windowID uint32, width, height int) bool {
 	return C.set_window_size(C.uint32_t(windowID), C.int32_t(width), C.int32_t(height)) == 1
 }
 
-func SetPosition(windowID uint32, x, y int) bool {
+func SetWindowPosition(windowID uint32, x, y int) bool {
 	return C.set_window_position(C.uint32_t(windowID), C.int32_t(x), C.int32_t(y)) == 1
 }
 
-func SetVisible(windowID uint32, visible bool) bool {
+func SetWindowVisible(windowID uint32, visible bool) bool {
 	return C.set_window_visible(C.uint32_t(windowID), b2i(visible)) == 1
 }
 
-func SetFocus(windowID uint32) bool {
+func SetWindowFocus(windowID uint32) bool {
 	return C.set_window_focus(C.uint32_t(windowID)) == 1
 }
 
-func SetAlwaysOnTop(windowID uint32, on bool) bool {
+func SetWindowAlwaysOnTop(windowID uint32, on bool) bool {
 	return C.set_window_always_on_top(C.uint32_t(windowID), b2i(on)) == 1
 }
 
-func Close(windowID uint32) bool {
+func CloseWindow(windowID uint32) bool {
 	return C.close_window(C.uint32_t(windowID)) == 1
 }
 
-func Minimize(windowID uint32) bool {
+func MinimizeWindow(windowID uint32) bool {
 	return C.minimize_window(C.uint32_t(windowID)) == 1
 }
 
-func ToggleMaximize(windowID uint32) bool {
+func ToggleWindowMaximize(windowID uint32) bool {
 	return C.toggle_maximize_window(C.uint32_t(windowID)) == 1
 }
 
-func IsMaximized(windowID uint32) bool {
+func IsWindowMaximized(windowID uint32) bool {
 	return C.is_window_maximized(C.uint32_t(windowID)) == 1
 }
 
-// WindowCount 返回当前窗口数量。
-func WindowCount() uint32 {
+// GetWindowCount 返回当前窗口数量。
+func GetWindowCount() uint32 {
 	return uint32(C.get_window_count())
-}
-
-// CreateBorderlessWindow 创建无边框窗口，返回 Window ID。
-func CreateBorderlessWindow(url string, settings *WebViewSettings) uint32 {
-	opts := DefaultWindowOptions()
-	opts.NoFrame = true
-	return CreateWindow(url, 0, &opts, settings)
 }

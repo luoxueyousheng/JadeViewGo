@@ -14,6 +14,7 @@ const (
 	EventMenuError        = "menu-error"         // 菜单错误
 	EventGlobalHotkey     = "global-hotkey"      // 全局热键触发
 	EventJapkLoadFailed   = "japk-load-failed"   // JAPK 资源包加载失败
+	EventJapkLoadSuccess  = "japk-load-success"  // JAPK 资源包加载成功
 
 	EventNotificationAction    = "notification-action"    // 通知操作被点击
 	EventNotificationDismissed = "notification-dismissed" // 通知已关闭
